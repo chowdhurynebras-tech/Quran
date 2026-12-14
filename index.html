@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1412" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Learn to read the Quran as an adult: a 16-week daily plan and a Quran reader with right-to-left sounds under every Arabic word.">
+<title>Quran Reading Path</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one calm column. The Bismillah with its right-to-left sounds opens the page,
+   then two doors: the plan and the reader. Same palette and type as the plan. */
+:root{
+  --paper:#f3f5f1; --surface:#ffffff; --raised:#f8faf8; --ink:#15231f; --muted:#56655f;
+  --accent:#0f5e4f; --accent-ink:#ffffff; --accent-soft:#e1efe9;
+  --gold:#8a5f12; --gold-soft:#f5e9d0; --line:#dce4df;
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --arabic:"Amiri","Geeza Pro","Traditional Arabic",serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --paper:#0c1412; --surface:#131e1b; --raised:#182622; --ink:#e8f0ed; --muted:#9fb2ab;
+    --accent:#63c7ad; --accent-ink:#06251f; --accent-soft:#1a3530;
+    --gold:#e6b863; --gold-soft:#33291a; --line:#24332e; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;-webkit-tap-highlight-color:transparent}
+a{color:var(--accent);text-underline-offset:2px}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:8px}
+h1,h2,h3{margin:0;line-height:1.2;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0}
+main{max-width:720px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+
+.bism{display:flex;flex-direction:row;direction:rtl;justify-content:center;flex-wrap:wrap;gap:6px 18px;margin:8px 0 26px;color:var(--accent)}
+.w{display:flex;flex-direction:column;align-items:center}
+.w .a{font-family:var(--arabic);font-size:clamp(30px,8vw,44px);line-height:1.7}
+.w .l{font-size:clamp(14px,3.4vw,17px);font-weight:600;color:var(--gold);direction:rtl;unicode-bidi:bidi-override;white-space:nowrap}
+
+.intro{text-align:center;margin-bottom:28px}
+.intro h1{font-size:clamp(32px,7vw,42px)}
+.intro p{margin:10px auto 0;max-width:46ch;color:var(--muted);font-size:18px}
+
+.doors{display:grid;gap:14px}
+.door{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:20px;border-radius:16px;border:1px solid var(--line);background:var(--surface);text-decoration:none;color:var(--ink);transition:border-color .15s,background-color .15s}
+.door:hover{border-color:var(--accent)}
+.door .ic{width:56px;height:56px;border-radius:14px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.door.read .ic{background:var(--gold-soft);color:var(--gold)}
+.door h2{font-size:21px}
+.door p{color:var(--muted);font-size:16px;margin-top:4px}
+.door .go{color:var(--muted)}
+.ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.door .go .ico{width:22px;height:22px}
+.resume{display:inline-flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:8px;padding:3px 10px}
+.door.read .resume{color:var(--gold);background:var(--gold-soft)}
+.resume[hidden]{display:none}
+
+.how{margin-top:34px}
+.how h2{font-size:20px;margin-bottom:12px}
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start;padding:14px 16px;border-radius:14px;background:var(--raised);border:1px solid var(--line)}
+.steps li::before{counter-increment:s;content:counter(s);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.steps b{display:block}
+.steps span{color:var(--muted);font-size:16px}
+
+.dua{margin-top:34px;padding:18px;border-radius:16px;background:var(--gold-soft);text-align:center}
+.dua .bism{margin:0 0 6px}
+.dua .w .a{font-size:30px}
+.dua p{font-size:16px}
+
+footer{margin-top:34px;padding-top:18px;border-top:1px solid var(--line);font-size:14.5px;color:var(--muted)}
+footer p+p{margin-top:8px}
+
+@media (min-width:640px){
+  main{padding-top:56px}
+  .doors{grid-template-columns:1fr 1fr}
+  .door{grid-template-columns:1fr;align-content:start;padding:24px}
+  .door .go{display:none}
+  .steps{grid-template-columns:repeat(3,1fr)}
+  .steps li{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="bism" lang="ar" aria-label="Bismillahir-rahmanir-raheem">
+    <span class="w"><span class="a">بِسْمِ</span><span class="l">bis·mi</span></span>
+    <span class="w"><span class="a">ٱللَّهِ</span><span class="l">l·laa·hi</span></span>
+    <span class="w"><span class="a">ٱلرَّحْمَٰنِ</span><span class="l">r·raH·maa·ni</span></span>
+    <span class="w"><span class="a">ٱلرَّحِيمِ</span><span class="l">r·ra·Heem</span></span>
+  </div>
+
+  <header class="intro">
+    <h1>Quran Reading Path</h1>
+    <p>Learn to read the Quran as an adult, one short lesson a day, with the sounds written right to left under every Arabic word.</p>
+  </header>
+
+  <nav class="doors" aria-label="Choose where to go">
+    <a class="door plan" href="path.html">
+      <span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></span>
+      <div><h2>The 16-week plan</h2><p>From the first letter to reading short surahs. About 25 minutes a day.</p><span class="resume" id="planResume" hidden></span></div>
+      <span class="go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+    </a>
+    <a class="door read" href="reader.html">
+      <span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
+      <div><h2>Read the Quran</h2><p>All 114 surahs with the English meaning and sounds under each word.</p><span class="resume" id="readResume" hidden></span></div>
+      <span class="go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+    </a>
+  </nav>
+
+  <section class="how" aria-labelledby="howT">
+    <h2 id="howT">How it works</h2>
+    <ol class="steps">
+      <li><div><b>Listen first</b><span>Every lesson starts with audio from a reciter, the way the Quran has always been taught.</span></div></li>
+      <li><div><b>Read the sounds</b><span>Gold letters under each Arabic word show how to say it, read right to left like the Arabic.</span></div></li>
+      <li><div><b>Practice daily</b><span>Short daily tasks, flashcards and a weekly check-in with a teacher keep it moving.</span></div></li>
+    </ol>
+  </section>
+
+  <section class="dua" aria-label="A du‘a to begin">
+    <div class="bism" lang="ar">
+      <span class="w"><span class="a">رَّبِّ</span><span class="l">rab·bi</span></span>
+      <span class="w"><span class="a">زِدْنِى</span><span class="l">zid·nee</span></span>
+      <span class="w"><span class="a">عِلْمًا</span><span class="l">ʿil·maa</span></span>
+    </div>
+    <p>“My Lord, increase me in knowledge.” Taha 20:114</p>
+  </section>
+
+  <footer>
+    <p>Your plan progress syncs to your Claude account, so it follows you between your phone and computer.</p>
+    <p>Quran text and English meaning in the reader come from the open <a href="https://github.com/risan/quran-json">quran-json</a> dataset (CC BY-SA 4.0): Uthmani text from quranenc.com, Saheeh International translation via Tanzil.net. The sounds are a reading guide generated by the page, so always check your pronunciation with a reciter or teacher.</p>
+  </footer>
+</main>
+
+</body>
+</html>

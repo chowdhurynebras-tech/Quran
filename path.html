@@ -1,0 +1,1315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f5f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1412" media="(prefers-color-scheme: dark)">
+<title>Quran Reading Path</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: an app shell. Phone: slim top bar, content, five-tab bottom bar in thumb reach.
+   Computer: the same five destinations in a left rail. The one bold element is the day's Arabic
+   in a Mushaf-style frame with gold right-to-left sounds; everything else stays quiet. */
+:root{
+  --paper:#f3f5f1; --surface:#ffffff; --raised:#f8faf8; --ink:#15231f; --muted:#56655f;
+  --accent:#0f5e4f; --accent-ink:#ffffff; --accent-soft:#e1efe9;
+  --gold:#8a5f12; --gold-soft:#f5e9d0; --line:#dce4df; --good:#2f7d4a; --good-soft:#e3f1e6;
+  --shadow:0 1px 2px rgba(15,40,34,.06),0 8px 24px rgba(15,40,34,.08);
+  --body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --arabic:"Amiri","Geeza Pro","Traditional Arabic",serif;
+  --r:14px; --bar:64px; --top:56px; --rail:236px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0c1412; --surface:#131e1b; --raised:#182622; --ink:#e8f0ed; --muted:#9fb2ab;
+    --accent:#63c7ad; --accent-ink:#06251f; --accent-soft:#1a3530;
+    --gold:#e6b863; --gold-soft:#33291a; --line:#24332e; --good:#6cc88a; --good-soft:#18301f;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0c1412; --surface:#131e1b; --raised:#182622; --ink:#e8f0ed; --muted:#9fb2ab;
+  --accent:#63c7ad; --accent-ink:#06251f; --accent-soft:#1a3530;
+  --gold:#e6b863; --gold-soft:#33291a; --line:#24332e; --good:#6cc88a; --good-soft:#18301f;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--top) + 12px)}
+html,body{margin:0;max-width:100%;overflow-x:clip}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.55;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+a{color:var(--accent);text-underline-offset:2px}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:6px}
+h1,h2,h3,h4{font-weight:700;line-height:1.2;margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+.ar{font-family:var(--arabic);direction:rtl;unicode-bidi:isolate}
+.muted{color:var(--muted)}
+.ico{width:22px;height:22px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ico.fill{fill:currentColor;stroke:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:12px;top:-60px;border:0;cursor:pointer;font-size:15px;z-index:100;background:var(--accent);color:var(--accent-ink);padding:10px 14px;border-radius:10px;font-weight:700;text-decoration:none}
+.skip:focus{top:calc(10px + env(safe-area-inset-top))}
+
+/* ---------- shell ---------- */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;height:calc(var(--top) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar .t{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.15}
+.topbar .t b{font-size:16.5px}
+.topbar .t span{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.iconbtn:hover{background:var(--accent-soft)}
+.iconbtn[disabled]{opacity:.3;cursor:default;background:transparent}
+.btn.block{white-space:normal;text-align:center;padding:10px 16px;min-height:52px;font-size:16.5px}
+.ring{--p:0;width:34px;height:34px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center;flex:0 0 auto}
+.ring::after{content:"";width:26px;height:26px;border-radius:50%;background:var(--paper)}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.navlink{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:var(--bar);text-decoration:none;color:var(--muted);font-size:12.5px;font-weight:600;position:relative}
+button.navlink{border:0;background:none;cursor:pointer;width:100%;padding:0}
+.navlink[aria-current="page"]{color:var(--accent)}
+.navlink[aria-current="page"]::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
+.rail{display:none}
+main{padding:18px max(16px,env(safe-area-inset-right)) calc(var(--bar) + 28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:760px;margin:0 auto}
+.view{display:none}
+.view.on{display:block}
+
+@media (min-width:960px){
+  .topbar,.tabbar{display:none}
+  .rail{display:flex;flex-direction:column;gap:6px;position:fixed;top:0;bottom:0;left:0;width:var(--rail);padding:22px 14px;border-right:1px solid var(--line);background:var(--surface);z-index:20}
+  .rail .brand{padding:4px 10px 18px}
+  .rail .brand b{display:block;font-size:19px}
+  .rail .brand span{font-size:13.5px;color:var(--muted)}
+  .rail .navlink{flex-direction:row;justify-content:flex-start;gap:12px;min-height:46px;padding:0 12px;border-radius:12px;font-size:15.5px}
+  .rail .navlink:hover{background:var(--accent-soft);color:var(--ink)}
+  .rail .navlink[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
+  .rail .navlink[aria-current="page"]::before{display:none}
+  .rail .grow{flex:1}
+  .rail .prog{padding:12px;border-radius:12px;background:var(--raised);font-size:14px}
+  .rail .prog .bar{margin-top:8px}
+  .rail .setbtn{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:12px;border:0;background:none;cursor:pointer;font-size:15.5px;font-weight:600;color:var(--muted);text-align:left}
+  .rail .setbtn:hover{background:var(--accent-soft);color:var(--ink)}
+  main{margin-left:var(--rail);margin-right:0;padding:36px 48px 60px;max-width:calc(760px + 96px)}
+  html{scroll-padding-top:20px}
+}
+
+/* ---------- shared pieces ---------- */
+.head{margin:2px 0 18px}
+.head h1{font-size:27px}
+.head p{margin-top:6px;color:var(--muted);max-width:62ch}
+h2.sec{font-size:20px;margin:30px 0 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.pad{padding:16px 18px}
+.bar{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s ease}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:600;font-size:15.5px;text-decoration:none;color:var(--ink);transition:background-color .15s,border-color .15s}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.block{width:100%}
+.btn.quiet{border-color:transparent;background:transparent;color:var(--accent);padding:0 8px}
+.btn[disabled]{opacity:.45;cursor:default}
+.seg{display:flex;gap:4px;padding:4px;background:var(--raised);border:1px solid var(--line);border-radius:12px;margin:0 0 18px}
+.seg a,.seg button{flex:1;display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:9px;border:0;background:none;cursor:pointer;text-decoration:none;color:var(--muted);font-weight:600;font-size:15px;text-align:center;padding:0 8px}
+.seg [aria-current="page"],.seg [aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.kind{display:inline-block;font-size:12.5px;font-weight:700;color:var(--accent);background:var(--accent-soft);border-radius:6px;padding:1px 7px;margin-right:6px;vertical-align:1px}
+.kind.k-listen,.kind.k-surah{color:var(--gold);background:var(--gold-soft)}
+.note{background:var(--accent-soft);border-radius:12px;padding:12px 14px;font-size:16px}
+.tip{background:var(--gold-soft);border-radius:12px;padding:12px 14px;font-size:16px}
+.links{display:flex;flex-direction:column;gap:8px}
+.lnk{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;min-height:56px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;text-decoration:none;color:var(--ink);background:var(--surface);cursor:pointer;text-align:left;width:100%}
+.lnk:hover{border-color:var(--accent)}
+.lnk .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.lnk.audio .ic{background:var(--gold-soft);color:var(--gold)}
+.lnk .ic .ico{width:18px;height:18px}
+.lnk b{display:block;font-weight:600;font-size:16px;line-height:1.3}
+.lnk small{display:block;color:var(--muted);font-size:14px;line-height:1.35}
+.lnk .go{color:var(--muted)}
+
+/* ---------- today ---------- */
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 16px;margin-bottom:14px;border-radius:12px;background:var(--gold-soft);font-size:15.5px}
+.lesson{padding:14px 16px 18px}
+.pager{display:flex;align-items:center;gap:4px;margin:0 -6px 6px}
+.pager .where{flex:1;text-align:center;font-size:14.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pager .where b{color:var(--ink);font-weight:600}
+.lesson h1{font-size:28px;text-align:center;margin:2px 0 4px}
+.lesson .phase{text-align:center;font-size:14.5px;color:var(--muted)}
+.mushaf{margin:16px 0 14px;padding:20px 12px;border-radius:12px;border:1px solid var(--gold-soft);box-shadow:inset 0 0 0 5px var(--surface),inset 0 0 0 6px var(--gold-soft);background:var(--raised);display:flex;justify-content:center;align-items:center;min-height:128px;font-size:54px;color:var(--accent);text-align:center;flex-wrap:wrap}
+.mushaf .gl{gap:.5em}
+.mushaf .gw .l{font-size:.4em}
+.mushaf .ico{width:54px;height:54px;stroke-width:1.5;color:var(--gold)}
+.mushaf .cap{display:block;width:100%;font-size:15px;color:var(--muted);margin-top:6px}
+.dprog{display:flex;align-items:center;gap:12px;font-size:14.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:14px}
+.dprog .bar{flex:1}
+.tasks{list-style:none;margin:16px 0 0;padding:0;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);overflow:hidden}
+.task{display:grid;grid-template-columns:52px 1fr;align-items:stretch;border-top:1px solid var(--line)}
+.task:first-child{border-top:0}
+.task .chk{display:grid;place-items:center;cursor:pointer}
+.task .chk input{appearance:none;-webkit-appearance:none;margin:0;width:26px;height:26px;border:2px solid var(--muted);border-radius:8px;display:grid;place-items:center;cursor:pointer;background:var(--surface)}
+.task .chk input::after{content:"";width:12px;height:7px;border:solid var(--accent-ink);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px);opacity:0}
+.task .chk input:checked{background:var(--accent);border-color:var(--accent)}
+.task .chk input:checked::after{opacity:1}
+.task .open{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;min-height:64px;padding:12px 14px 12px 2px;border:0;background:none;text-align:left;cursor:pointer;width:100%}
+.task .open:hover{background:var(--raised)}
+.task .tt{font-size:16.5px;line-height:1.4;min-width:0;overflow-wrap:anywhere}
+.task.done .tt{color:var(--muted)}
+.task.done .tt .txt{text-decoration:line-through;text-decoration-thickness:1px}
+.task .end{display:flex;align-items:center;gap:4px;color:var(--muted)}
+.task .end .aud{color:var(--gold)}
+.task .end .ico{width:20px;height:20px}
+.daydone{margin-top:14px;padding:16px;border-radius:var(--r);background:var(--good-soft);display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.daydone b{color:var(--good)}
+.after{display:flex;justify-content:center;margin-top:8px}
+details.adab{margin-top:22px}
+details.adab summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:52px;padding:0 16px;font-weight:700}
+details.adab summary::-webkit-details-marker{display:none}
+details.adab summary .ico{transition:transform .2s;color:var(--muted)}
+details.adab[open] summary .ico{transform:rotate(90deg)}
+.adabs{border-top:1px solid var(--line);display:grid}
+.adabs div{padding:14px 16px;border-top:1px solid var(--line);font-size:16px}
+.adabs div:first-child{border-top:0}
+.adabs .say{display:block;font-size:26px;color:var(--accent);margin:8px 0}
+
+/* ---------- plan ---------- */
+.phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:8px;margin-bottom:16px}
+.ph{display:flex;flex-direction:column;gap:6px;min-height:72px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:left}
+.ph small{font-size:13px;color:var(--muted)}
+.ph b{font-size:15.5px;line-height:1.25}
+.ph .bar{height:4px;margin-top:auto}
+.ph[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.pinfo{padding:16px 18px;margin-bottom:14px}
+.pinfo h2{font-size:21px}
+.pinfo p{margin-top:6px;color:var(--muted)}
+.ready{margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--gold-soft);font-size:15.5px}
+.ready b{color:var(--gold)}
+.week{margin-bottom:12px;overflow:hidden}
+.weekh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.weekh h3{font-size:17px}
+.weekh p{font-size:14.5px;color:var(--muted);margin-top:2px}
+.weekh .cnt{font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.drow{display:grid;grid-template-columns:58px 1fr auto 22px;gap:10px;align-items:center;width:100%;min-height:54px;padding:6px 14px 6px 16px;border:0;border-top:1px solid var(--line);background:none;text-align:left;cursor:pointer}
+.drow:first-of-type{border-top:0}
+.drow:hover{background:var(--raised)}
+.drow .dn{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.drow .dt{font-size:16px;min-width:0}
+.drow .st{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.drow.isdone .st{color:var(--good);font-weight:700}
+.drow .go{color:var(--muted)}
+.drow.next{background:var(--gold-soft)}
+.pill{display:inline-block;font-size:12.5px;font-weight:700;background:var(--gold);color:var(--surface);border-radius:6px;padding:0 7px;margin-left:8px;vertical-align:1px}
+
+/* ---------- listen ---------- */
+.why{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-bottom:16px;font-size:16px}
+.why .ico{color:var(--gold);margin-top:2px}
+.hub{display:grid;gap:12px}
+.hub .card{padding:16px 18px}
+.hub h3{font-size:18px;margin-bottom:4px}
+.hub .lead{font-size:14.5px;color:var(--muted);margin-bottom:6px}
+.hub p.d{font-size:16px;margin-bottom:10px}
+.hub ol{margin:0 0 12px;padding-left:20px;font-size:16px}
+.hub li{margin:3px 0}
+.surahs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.surahs a{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:52px;border:1px solid var(--line);border-radius:12px;padding:6px 12px;text-decoration:none;color:var(--ink);background:var(--surface);font-size:15px}
+.surahs a:hover{border-color:var(--accent)}
+.surahs .gl,.surahs .ar{font-size:19px;color:var(--accent)}
+
+/* ---------- flashcards ---------- */
+.fcard{min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none}
+.fcard .big{font-size:112px;line-height:1.15;color:var(--ink)}
+.fcard .name{font-size:28px;font-weight:700;color:var(--accent)}
+.fcard .snd{font-size:18px}
+.fcbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 4px}
+.fcbtns .btn{min-height:52px;font-size:17px}
+.fcbtns .again{border-color:var(--gold);color:var(--gold)}
+.decks{display:flex;flex-wrap:nowrap;gap:8px;margin:0 -16px 14px;padding:2px 16px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.decks::-webkit-scrollbar{display:none}
+.decks button{flex:0 0 auto}
+.decks button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:15px;font-weight:600;color:var(--muted)}
+.decks button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.boxes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;margin-bottom:12px}
+.boxes div{background:var(--raised);border-radius:10px;padding:10px 4px}
+.boxes b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.boxes span{font-size:13.5px;color:var(--muted)}
+.grid29{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;direction:rtl}
+.grid29 span{font-family:var(--arabic);font-size:22px;text-align:center;border-radius:8px;background:var(--raised);opacity:.4;line-height:1.8}
+.grid29 span.in{opacity:1}
+.grid29 span.b2{background:var(--gold-soft)}
+.grid29 span.b3{background:var(--accent-soft);color:var(--accent)}
+
+/* ---------- sounds ---------- */
+.sounds{display:grid;gap:10px}
+.snd{display:grid;grid-template-columns:76px 1fr;gap:4px 16px;padding:14px 16px}
+.snd .L{grid-row:span 3;text-align:center;font-size:34px;color:var(--accent)}
+.snd .L small{display:block;font-family:var(--body);font-size:14px;color:var(--muted);margin-top:2px}
+.snd h3{font-size:16.5px}
+.snd p{font-size:16px}
+.snd .row2{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14.5px;color:var(--muted)}
+.snd.hl{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+
+/* ---------- guide ---------- */
+.steps4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden}
+.steps4>div{padding:14px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.steps4>div:nth-child(2n){border-right:0}
+.steps4>div:nth-child(n+3){border-bottom:0}
+.steps4 .min{font-size:14px;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums}
+.steps4 h3{font-size:17px;margin-top:2px}
+.steps4 .say{display:block;font-size:20px;color:var(--accent);margin:2px 0}
+.steps4 p{font-size:15px;color:var(--muted)}
+.princ{display:grid;gap:10px}
+.princ .card{padding:14px 16px;border-left:4px solid var(--accent)}
+.princ h3{font-size:17px;margin-bottom:4px}
+.princ p{font-size:16px}
+.princ .how{margin-top:6px;font-size:15px;color:var(--muted)}
+.sources{padding-left:20px;font-size:15px;color:var(--muted)}
+.sources li{margin:6px 0}
+
+/* ---------- prophets ---------- */
+.flow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:hidden}
+.flow>div{padding:14px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.flow>div:nth-child(2n){border-right:0}
+.flow>div:nth-child(n+3){border-bottom:0}
+.flow .n{font-size:14px;color:var(--gold);font-weight:700}
+.flow .say{display:block;font-size:28px;color:var(--accent);margin:4px 0}
+.flow h3{font-size:17px;margin-bottom:4px}
+.flow p{font-size:15px;color:var(--muted)}
+.facts{display:grid;gap:10px;margin-top:12px}
+.facts .card{padding:14px 16px}
+.facts h3{font-size:17px;margin-bottom:4px}
+.facts p{font-size:16px}
+.facts .ref{margin-top:6px;font-size:14px;color:var(--muted)}
+.legend{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin:0 0 10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:22px;height:0;border-top:2px solid var(--accent);display:inline-block}
+.sw.dash{border-top-style:dashed;border-color:var(--muted)}
+.sw.box{width:14px;height:14px;border:2px solid var(--gold);border-radius:4px}
+.ptree{padding:12px 10px 12px 6px;overflow-x:auto;overscroll-behavior-x:contain}
+.ptree ul{list-style:none;margin:0;padding-left:14px;position:relative}
+.ptree>ul{padding-left:0}
+.ptree li{position:relative;padding:5px 0 5px 14px}
+.ptree>ul>li{padding-left:0}
+.ptree ul ul>li::before{content:"";position:absolute;left:0;top:0;bottom:0;border-left:2px solid var(--accent);opacity:.5}
+.ptree ul ul>li:last-child::before{bottom:auto;height:31px}
+.ptree ul ul>li::after{content:"";position:absolute;left:0;top:31px;width:12px;border-top:2px solid var(--accent);opacity:.5}
+.ptree li.trad::after{border-top-style:dashed;border-color:var(--muted);opacity:1}
+.pnode{display:inline-flex;align-items:center;gap:10px;min-height:52px;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:6px 12px 6px 8px;cursor:pointer;text-align:left;max-width:100%}
+.pnode:hover{border-color:var(--accent);background:var(--accent-soft)}
+.pnode.uz{border:2px solid var(--gold)}
+.pnode .pa{font-size:21px;color:var(--accent);min-width:58px;text-align:center}
+.pnode .pn{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.pnode .pn b{font-size:15.5px}
+.pnode .pn small{font-size:13.5px;color:var(--muted)}
+.step.sub{position:relative;padding-top:16px}
+.step.sub::before{content:"";position:absolute;left:28px;top:0;height:16px;border-left:2px solid var(--accent);opacity:.5}
+.step.sub.trad::before{border-left-style:dashed;border-color:var(--muted);opacity:1}
+.gap{display:inline-block;font-size:14px;color:var(--muted);font-style:italic;padding:4px 10px;border:1px dashed var(--line);border-radius:8px}
+.tl{list-style:none;margin:0;padding:6px 0;position:relative}
+.tl::before{content:"";position:absolute;left:23px;top:18px;bottom:18px;border-left:2px solid var(--line)}
+.tl li{display:grid;grid-template-columns:48px 1fr;gap:4px;padding:8px 14px 8px 0;position:relative}
+.tl .dot{width:12px;height:12px;border-radius:50%;background:var(--accent);margin:7px auto 0;position:relative;z-index:1;box-shadow:0 0 0 4px var(--surface)}
+.tl .when{font-weight:700;font-size:15.5px}
+.tl .what{font-size:14.5px;color:var(--muted)}
+.tl .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tl .chips button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:14.5px}
+.tl .chips button:hover{border-color:var(--accent);color:var(--accent)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:16px}
+.dl dt{color:var(--muted);font-size:14.5px;padding-top:1px}
+.dl dd{margin:0}
+
+/* ---------- side panel ---------- */
+.scrim{position:fixed;inset:0;background:rgba(5,20,16,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
+.scrim.on{opacity:1;pointer-events:auto}
+.panel{position:fixed;top:0;right:0;height:100%;width:min(480px,100%);background:var(--surface);box-shadow:var(--shadow);transform:translateX(104%);transition:transform .25s cubic-bezier(.2,.8,.2,1);z-index:41;display:flex;flex-direction:column;visibility:hidden}
+.panel.on{transform:none;visibility:visible}
+.panel .grab{display:none}
+.phead{padding:16px 18px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.phead h2{font-size:21px;margin-top:6px;line-height:1.3}
+.phead .sub{font-size:14.5px;color:var(--muted);margin-top:4px}
+.pbody{padding:16px 18px 24px;overflow-y:auto;flex:1;overscroll-behavior:contain}
+.pbody h3{font-size:15px;color:var(--muted);font-weight:700;margin:20px 0 8px}
+.pbody h3:first-child{margin-top:0}
+.pbody ol{margin:0;padding-left:22px;font-size:16.5px}
+.pbody li{margin:6px 0}
+.pfoot{padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pfoot[hidden]{display:none}
+.pfoot .btn{min-height:50px}
+.setgroup{padding:4px 0 18px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.setgroup:last-child{border-bottom:0}
+.setgroup .lab{font-weight:700;margin-bottom:8px;display:block}
+.setgroup p{font-size:15px;color:var(--muted);margin-top:8px}
+.key{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:16px;margin-top:4px}
+.key b{color:var(--gold);font-variant-numeric:tabular-nums}
+@media (max-width:959px){
+  .panel{top:auto;bottom:0;height:auto;max-height:90%;width:100%;border-radius:18px 18px 0 0;transform:translateY(104%)}
+  .panel .grab{display:block;width:40px;height:5px;border-radius:99px;background:var(--line);margin:8px auto 0}
+}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:50%;top:calc(var(--top) + env(safe-area-inset-top) + 10px);transform:translate(-50%,-8px);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:12px;font-size:15px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;display:flex;gap:12px;align-items:center;max-width:calc(100% - 32px)}
+.toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast.passive{pointer-events:none}
+.toast button{background:none;border:0;color:var(--gold-soft);font-weight:700;cursor:pointer;min-height:36px;padding:0 4px;text-decoration:underline}
+@media (min-width:960px){.toast{top:auto;bottom:24px;left:calc(50% + var(--rail)/2);transform:translate(-50%,8px)}}
+
+/* ---------- transliteration gloss: each Arabic word above its sounds, read right to left ---------- */
+.gl{display:inline-flex;flex-direction:row;flex-wrap:wrap;direction:rtl;gap:.35em;vertical-align:middle;unicode-bidi:isolate;align-items:flex-start;justify-content:center}
+.gw{display:inline-flex;flex-direction:column;align-items:center;line-height:1.2}
+.gw .a{font-family:var(--arabic);direction:rtl;line-height:1.6}
+.gw .l{font-family:var(--body);font-size:.6em;font-weight:600;color:var(--gold);direction:rtl;unicode-bidi:bidi-override;white-space:nowrap;letter-spacing:.02em;margin-top:.15em}
+body.tr-ltr .gw .l{direction:ltr;unicode-bidi:isolate}
+body.tr-off .gw .l{display:none}
+.inl{font-size:1.2em}
+
+@media (min-width:640px){
+  .lesson{padding:18px 26px 24px}
+  .lesson h1{font-size:32px}
+  .mushaf{font-size:64px;min-height:150px}
+  .hub{grid-template-columns:1fr 1fr}
+  .hub .wide{grid-column:1/-1}
+  .princ,.facts{grid-template-columns:1fr 1fr}
+  .steps4,.flow{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .steps4>div,.flow>div{border-bottom:0}
+  .steps4>div:nth-child(2n),.flow>div:nth-child(2n){border-right:1px solid var(--line)}
+  .steps4>div:last-child,.flow>div:last-child{border-right:0}
+  .fc{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+  .adabs{grid-template-columns:1fr 1fr}
+  .adabs div:nth-child(2){border-top:0}
+  .adabs div:nth-child(odd){border-right:1px solid var(--line)}
+  .decks{flex-wrap:wrap;margin:0 0 14px;padding:0;overflow:visible}
+  .fcard{min-height:300px}
+  .fcard .big{font-size:128px}
+  .ptree ul{padding-left:22px}
+  .ptree li{padding-left:18px}
+  .ptree ul ul>li::after{width:16px}
+  .pnode .pa{font-size:23px;min-width:66px}
+}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<button class="skip" type="button" id="skip">Skip to content</button>
+<header class="topbar">
+  <span class="ring" id="ring" aria-hidden="true"></span>
+  <div class="t"><b><a href="index.html" style="color:inherit;text-decoration:none">Quran Reading Path</a></b><span id="topProg">Day 1 of 112</span></div>
+  <button class="iconbtn" type="button" id="setBtnTop" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+</header>
+<nav class="rail" aria-label="Sections">
+  <div class="brand"><b><a href="index.html" style="color:inherit;text-decoration:none">Quran Reading Path</a></b><span>16 weeks, about 25 minutes a day</span></div>
+  <div id="railLinks"></div>
+  <div class="grow"></div>
+  <div class="prog"><span id="railProg">0 of 112 days done</span><div class="bar"><i id="railBar"></i></div></div>
+  <button class="setbtn" type="button" id="setBtnRail"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Settings</button>
+</nav>
+<main id="main" tabindex="-1">
+  <section class="view" id="view-today" aria-label="Today"></section>
+  <section class="view" id="view-plan" aria-label="The plan"></section>
+  <section class="view" id="view-listen" aria-label="How to listen"></section>
+  <section class="view" id="view-flashcards" aria-label="Flashcards"></section>
+  <section class="view" id="view-sounds" aria-label="Hard sounds"></section>
+  <section class="view" id="view-prophets" aria-label="Prophets"></section>
+  <section class="view" id="view-guide" aria-label="How it works"></section>
+</main>
+<nav class="tabbar" aria-label="Sections" id="tabbar"></nav>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="phead"><div><span class="kind" id="pKind"></span><h2 id="pTitle"></h2><p class="sub" id="pSub"></p></div>
+    <button class="iconbtn" id="pClose" type="button" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="pbody" id="pBody"></div>
+  <div class="pfoot" id="pFoot"><button class="btn primary" id="pDone" type="button">Mark as done</button><button class="btn" id="pNext" type="button">Next task</button></div>
+</aside>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button type="button" id="toastAct" hidden>Undo</button></div>
+<script>
+/* ================= LINKS ================= */
+const YT=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const QURAN=(s,a)=>'https://quran.com/'+s+(a?'/'+a:'');
+const L_APP_IOS='https://apps.apple.com/app/id6740258637';
+const L_APP_AND='https://play.google.com/store/search?q=noorani%20qaida&c=apps';
+const L_QS_GUIDE='https://quransheikh.com/noorani-qaida';
+const L_QS_L1='https://www.quransheikh.com/noorani-qaida-lesson-1';
+const L_HUSARY_KIDS='https://surahquran.com/sheikh-qari-english-161.html';
+const L_TARTEEL='https://www.tarteel.ai';
+const L_125='https://apps.apple.com/us/app/learn-quran/id584350014';
+const SURAH={1:['Al-Fatiha','الفاتحة'],78:['An-Naba’','النبأ'],103:['Al-‘Asr','العصر'],104:['Al-Humaza','الهمزة'],105:['Al-Fil','الفيل'],106:['Quraysh','قريش'],107:['Al-Ma‘un','الماعون'],108:['Al-Kawthar','الكوثر'],109:['Al-Kafirun','الكافرون'],110:['An-Nasr','النصر'],111:['Al-Masad','المسد'],112:['Al-Ikhlas','الإخلاص'],113:['Al-Falaq','الفلق'],114:['An-Nas','الناس']};
+
+/* ================= TASK TYPES ================= */
+// k: type key → label, steps, tip, links(task)
+const TYPES={
+ setup:{label:'Set up',steps:['Install a Noorani Qaida app with audio on your phone. The iPhone one below is free and ad-free, with 2,000+ recordings.','Open Lesson 1 and tap any letter. You should hear it spoken.','Keep the app next to this page. Every “Listen” task uses it.'],
+   tip:'If you prefer paper, buy a printed Noorani Qaida too. Use the app for sound and the book for your eyes.',
+   links:()=>[A('Noorani Qaida app · iPhone',L_APP_IOS,'Free, ad-free, works offline'),A('Noorani Qaida apps · Android',L_APP_AND,'Pick one with audio on every letter'),W('Free online Qaida guide',L_QS_GUIDE,'All 17 lessons explained')]},
+ adab:{label:'Adab',steps:['Make wudu if you can. Most scholars require it to touch a printed Mushaf, and it’s good adab whenever you study.','Make your intention: you’re learning to read Allah’s words to please Him.','Begin each session with the ta‘awwudh and the basmala (see “Before you begin” on the Today page).','Close with the du‘a: رَّبِّ زِدْنِى عِلْمًا, “My Lord, increase me in knowledge” (Taha 20:114).'],
+   tip:'The Prophet ﷺ said that the one who recites the Quran with difficulty, struggling through it, gets a double reward (Bukhari & Muslim). Every slow, stumbling minute counts.',links:()=>[]},
+ listen:{label:'Listen',steps:['Open the audio below and find this lesson.','Listen to each sound 3 times without speaking.','Then pause after each one and say it back out loud, 10 times.','Keep your eyes on the letter while you say it, so the shape and the sound link up.'],
+   tip:'Your ear has to learn a sound before your mouth can make it. This is the talaqqi way: hear it from a reciter first, then copy.',
+   links:t=>[A('Noorani Qaida app · iPhone',L_APP_IOS,'Open Lesson '+(t.lesson||1)+' and tap each letter'),A('Noorani Qaida apps · Android',L_APP_AND,'Same lessons, tap to hear'),A('Video lesson',YT(t.q||'Noorani Qaida lesson 1 Arabic alphabet pronunciation'),'YouTube · pick a teacher with clear audio')]},
+ say:{label:'Practice',steps:['Say it out loud, not in your head.','Go slowly and keep a steady rhythm.','If one feels hard, play its audio once and repeat it 5 more times.'],links:t=>t.snd?[I('See how to make this sound','sounds',t.snd)]:[]},
+ write:{label:'Write',steps:['Write right to left.','Copy each letter slowly 5 times, saying its name as you write.','Cover the model and write it once from memory, then check.'],tip:'Writing isn’t the goal, but it fixes the shape in your memory faster than looking alone.',links:()=>[W('Printable Qaida lesson 1',L_QS_L1,'Letters to copy from')]},
+ drill:{label:'Drill',steps:['Say the two sounds as a pair: first one, then the other.','Repeat the pair 10 times, slowly, listening to the difference.','If they sound the same to you, play the audio and try again.'],tip:'Mixing up look-alike or sound-alike letters is the most common beginner mistake. Catching it now saves months.',links:t=>[I('How to make the sound','sounds',t.snd),A('Video: how to say this letter',YT('makharij '+(t.q||'arabic letters')+' pronunciation'),'YouTube')]},
+ flash:{label:'Recall',steps:['Open the flashcards (button below).','Look at the letter and say its name and sound before you flip.','Tap “Again” if you hesitated, “Got it” if you were sure.','Stop after about 5 minutes. A short review every day beats one long one.'],links:t=>[I('Open flashcards'+(t.deck==='look'?': look-alikes':t.deck==='all'?': all letters':': letters so far'),'flashcards',t.deck||'sofar')]},
+ record:{label:'Record',steps:['Open your phone’s voice recorder (Voice Memos on iPhone, Recorder on Android).','Record yourself reading today’s material.','Play the original audio, then your recording, and listen for differences.','Fix 1–2 things. Don’t try to fix everything at once.'],tip:'Hearing yourself is the next best thing to a teacher. Keep your first recording, because in a month you’ll want to hear how far you’ve come.',links:t=>t.s?[A('Original audio: '+SURAH[t.s][0],QURAN(t.s),'Quran.com · tap ▶ Play')]:[A('Original audio: Qaida app',L_APP_IOS,'iPhone'),A('Original audio: Qaida apps',L_APP_AND,'Android')]},
+ checkin:{label:'Check-in',steps:['Recite this week’s material to someone who reads well: a teacher, an imam, or a friend.','No one available? Use Tarteel’s follow-along. It catches wrong or skipped words, though not pronunciation.','Write down anything they correct, and drill it tomorrow.'],tip:'This is the heart of how the Quran has always been taught: you recite, a teacher corrects. Many masajid run free adult classes. Ask after Jumu‘ah.',links:()=>[A('Tarteel app',L_TARTEEL,'Recite and it follows along'),W('Find an online tutor',YT('learn Quran online adult beginner tutor'),'Or ask at your local masjid')]},
+ qaida:{label:'Read',steps:['Open the Qaida lesson for this topic in your app or book.','Play a line, pause, and read it back.','Then read the whole line once without audio.','Point to each letter or word with your finger as you go.'],
+   links:t=>[A('Noorani Qaida app · iPhone',L_APP_IOS,t.lessonName||'Find this lesson'),A('Noorani Qaida apps · Android',L_APP_AND,'Same lessons'),A('Video lesson',YT(t.q||'Noorani Qaida lesson'),'YouTube'),W('Lesson guide',L_QS_GUIDE,'What each Qaida lesson covers')]},
+ surah:{label:'Surah',steps:['Open the surah on Quran.com (button below) and tap ▶ Play.','Listen to one ayah, pause, and repeat it. Do that 3 times per ayah.','Then read the whole surah alone from the page.','Mark any word you stumbled on and repeat it 5 times.'],
+   tip:'On Quran.com, tap the reciter name to switch to Mahmoud Khalil Al-Husary. His recitation is slow and precise, which is ideal for learners.',
+   links:t=>{const s=t.s;const out=[A(SURAH[s][0]+' on Quran.com',QURAN(s),'Tap ▶ Play · loop an ayah to repeat it')];if(s>=78||s===1)out.push(A('Al-Husary with children',L_HUSARY_KIDS,'He recites, children repeat after him. Join in'));out.push(A('Tarteel follow-along',L_TARTEEL,'Recite and it tracks each word'));return out;}},
+ tajweed:{label:'Tajweed',steps:['Watch a short lesson on this rule (button below).','Find 3 examples in the surah you’re reading this week.','Read each example out loud 5 times, exaggerating the rule a little.'],tip:'Learn one rule at a time and apply it right away. A rule you only read about won’t stick.',links:t=>[A('Video lesson: '+(t.rule||'this rule'),YT('tajweed '+(t.q||'')+' for beginners'),'YouTube'),...(t.s?[A('Practice in '+SURAH[t.s][0],QURAN(t.s),'Quran.com')]:[])]},
+ learn:{label:'Learn',steps:['Read the explanation below.','Say the example out loud.','Then try it on your own material.'],links:t=>t.snd?[I('See the sound guide','sounds',t.snd)]:(t.s?[A(SURAH[t.s][0]+' on Quran.com',QURAN(t.s),'See it in the Mushaf')]:[])},
+ bonus:{label:'Bonus',steps:['Optional. Open the Learn Quran app.','Learn 5 words from the first lesson.','Look for them next time you read.'],tip:'About 125 common words make up roughly half of all the words in the Quran. Knowing them makes your reading meaningful.',links:()=>[A('Learn Quran (125 words)',L_125,'Understand Quran Academy · iPhone')]},
+ review:{label:'Review',steps:['Without audio, read or say the previous day’s material.','If something feels shaky, play its audio once and try again.','Then move on. Don’t spend more than 3–5 minutes here.'],tip:'This is muraja‘ah, revising what you learned. Teachers insist on it because it’s what makes learning stick.',links:t=>[I('Open Day '+t.prev,'day',t.prev)]}
+};
+function A(label,url,sub){return {label,url,sub,kind:'audio'};}
+function W(label,url,sub){return {label,url,sub,kind:'web'};}
+function I(label,view,arg){return {label,view,arg,kind:'in'};}
+
+/* task helpers */
+const T=(k,t,o={})=>Object.assign({k,t},o);
+const lis=(t,q,lesson)=>T('listen',t,{q,lesson});
+const say=(t,snd)=>T('say',t,{snd});
+const wri=t=>T('write',t);
+const dri=(t,snd,q)=>T('drill',t,{snd,q});
+const fla=(t,deck)=>T('flash',t,{deck});
+const rec=(t,s)=>T('record',t,{s});
+const chk=t=>T('checkin',t);
+const qai=(t,q,lessonName)=>T('qaida',t,{q,lessonName});
+const sur=(t,s)=>T('surah',t,{s});
+const taj=(t,rule,q,s)=>T('tajweed',t,{rule,q,s});
+const lrn=(t,note,o={})=>T('learn',t,Object.assign({note},o));
+const bon=t=>T('bonus',t);
+
+/* ================= LETTERS ================= */
+const LETTERS=[
+ ['ا','alif','holds a vowel / long “aa”','A straight vertical line'],['ب','ba','b','1 dot below'],['ت','ta','t','2 dots above'],['ث','tha','th as in “think”','3 dots above'],
+ ['ج','jeem','j','Dot inside the cup'],['ح','Ha','strong breathy h','No dot. Like fogging a mirror'],['خ','kha','kh, as in Scottish “loch”','Dot on top'],
+ ['د','dal','d','Small open wedge'],['ذ','dhal','th as in “this”','Dal with a dot'],['ر','ra','tapped r','Dips below the line'],['ز','zay','z','Ra with a dot'],
+ ['س','seen','s','Three little teeth'],['ش','sheen','sh','Teeth with 3 dots'],['ص','Saad','heavy s','Loop + tooth'],['ض','Daad','heavy d','Saad with a dot'],
+ ['ط','Taa','heavy t','Loop + tall stick'],['ظ','Dhaa','heavy dh','Taa with a dot'],['ع','ayn','squeezed throat sound','Like a backwards 3'],['غ','ghayn','gh, a soft gargle','Ayn with a dot'],
+ ['ف','fa','f','1 dot above'],['ق','qaf','deep k from the throat','2 dots, deeper bowl'],['ك','kaf','k','Has a small mark inside'],['ل','lam','l','Tall hook'],
+ ['م','meem','m','Small round head'],['ن','noon','n','Bowl with 1 dot'],['ه','ha','light h, from the chest','Round, like a little loop'],['و','waw','w / long “oo”','Small loop with a tail'],
+ ['ي','ya','y / long “ee”','2 dots below'],['ء','hamza','catch in the throat, as in “uh-oh”','Small c with a tail']
+];
+const LOOK=['ح','ه','خ','ج','س','ص','ش','ت','ط','ث','د','ض','ذ','ز','ظ','ر','ك','ق','ع','ء','غ'];
+
+/* ================= SOUNDS ================= */
+const SOUNDS=[
+ ['ع','ayn','Middle of the throat','Squeeze your throat as if starting to gag, then say “a”. It’s a tightening, not a scrape.','ء hamza, ا alif'],
+ ['ح','Ha','Middle of the throat','Breathe out hard, like fogging a mirror or after a spicy bite. No scrape.','ه light ha'],
+ ['ه','ha','Deepest part of the throat (chest)','A soft, light h, as in “hello”.','ح Ha'],
+ ['خ','kha','Top of the throat, near the mouth','The “ch” in Scottish loch or German Bach. A light scrape.','ح Ha'],
+ ['غ','ghayn','Top of the throat, near the mouth','A soft gargle, like a French r.','ر ra'],
+ ['ق','qaf','Very back of the tongue','A “k” made much further back, with a deep, full sound.','ك kaf'],
+ ['ص','Saad','Tongue tip, with the back of the tongue raised','An “s” with your jaw dropped and lips slightly rounded.','س seen'],
+ ['ض','Daad','Side of the tongue against the upper molars','A heavy, deep “d”. Take it slowly, because this one takes the longest.','د dal'],
+ ['ط','Taa','Tongue tip, with the back of the tongue raised','A heavy, deep “t”.','ت ta'],
+ ['ظ','Dhaa','Tongue between the teeth, heavy','A heavy “th” as in “this”.','ذ dhal, ز zay'],
+ ['ذ','dhal','Tongue tip between the teeth, light','A light “th” as in “this”.','ز zay, ظ Dhaa'],
+ ['ر','ra','Tip of the tongue','A light tap, like the Spanish r in “pero”. Don’t curl it like the English r.','English r'],
+ ['ء','hamza','Deepest part of the throat','A quick catch, like the break in “uh-oh”.','ع ayn']
+];
+
+/* ================= PLAN ================= */
+const PHASES=[
+{name:'The Alphabet',span:'Weeks 1–3',goal:'Know all 28 letters plus hamza by name and sound. You’ll learn them in shape families, since many letters share a body and differ only in their dots.',ready:'You can name any letter on sight in under 2 seconds, and get all 29 flashcards right in a row.',
+ weeks:[
+ {t:'First letters',sub:'Alif, the boat family and the cup family',days:[
+  {t:'Welcome & alif',f:'ا',add:'ا',tasks:[T('setup','Get a Qaida app with audio'),T('adab','Begin with the right intention'),lis('Listen to alif, then say it 10 times','Noorani Qaida lesson 1 alif ba ta'),wri('Write alif 5 times. It’s one stroke, top to bottom')]},
+  {t:'The boat family',f:'ب ت ث',add:'ب ت ث',tasks:[lis('Listen to ba, ta, tha, then say each 10 times','Noorani Qaida lesson 1 alif ba ta tha'),lrn('Tell them apart by their dots','The body is the same “boat” shape. ب has 1 dot below, ت has 2 dots above, ث has 3 dots above.'),wri('Write each letter 5 times'),fla('Flashcards: your 4 letters so far','sofar')]},
+  {t:'The cup family',f:'ج ح خ',add:'ج ح خ',tasks:[lis('Listen to jeem, Ha, kha, then say each 10 times','Noorani Qaida jeem Ha kha pronunciation'),dri('Practice ح: breathe out hard, with no scrape','ح','ح Ha'),wri('Write each letter 5 times'),fla('Flashcards: your 7 letters so far','sofar')]},
+  {t:'Review day',f:'ا – خ',tasks:[fla('Flashcards: name all 7 before you flip','sofar'),say('Point to each letter in the Qaida and say its sound'),rec('Record yourself saying all 7')]},
+  {t:'The dal family',f:'د ذ',add:'د ذ',tasks:[lis('Listen to dal and dhal, then say each 10 times','Noorani Qaida dal dhal pronunciation'),say('For ذ, put your tongue between your teeth, as in “this”','ذ'),fla('Flashcards: letters so far','sofar')]},
+  {t:'The ra family',f:'ر ز',add:'ر ز',tasks:[lis('Listen to ra and zay, then say each 10 times','Noorani Qaida ra zay pronunciation'),say('ر is a light tap, not the English r','ر'),fla('Flashcards: letters so far','sofar')]},
+  {t:'Week 1 check',f:'✓',tasks:[say('Say all 11 letters in order, twice'),rec('Record yourself and compare with the app'),fla('Flashcards until every card is right','sofar')]}
+ ]},
+ {t:'The middle letters',sub:'Teeth, loops and throat letters',days:[
+  {t:'The seen family',f:'س ش',add:'س ش',tasks:[lis('Listen to seen and sheen, then say each 10 times','Noorani Qaida seen sheen'),wri('Write each 5 times. Count the teeth'),fla('Flashcards: letters so far','sofar')]},
+  {t:'The Saad family',f:'ص ض',add:'ص ض',tasks:[lis('Listen to Saad and Daad, then say each 10 times','Noorani Qaida saad daad pronunciation'),dri('Contrast drill: س then ص, 10 times','ص','saad seen difference'),fla('Flashcards: letters so far','sofar')]},
+  {t:'The Taa family',f:'ط ظ',add:'ط ظ',tasks:[lis('Listen to Taa and Dhaa, then say each 10 times','Noorani Qaida taa dhaa pronunciation'),dri('Contrast drill: ت then ط, 10 pairs','ط','taa ta difference'),fla('Flashcards: letters so far','sofar')]},
+  {t:'The ayn family',f:'ع غ',add:'ع غ',tasks:[lis('Listen to ayn and ghayn, then say each 10 times','Noorani Qaida ayn ghayn pronunciation'),dri('Practice ع: a squeeze in the middle of the throat','ع','ayn'),dri('Practice غ: a soft gargle','غ','ghayn'),fla('Flashcards: letters so far','sofar')]},
+  {t:'Fa and qaf',f:'ف ق',add:'ف ق',tasks:[lis('Listen to fa and qaf, then say each 10 times','Noorani Qaida fa qaf pronunciation'),dri('Contrast drill: ك then ق. Say ق from the very back','ق','qaf kaf difference'),fla('Flashcards: letters so far','sofar')]},
+  {t:'Kaf and lam',f:'ك ل',add:'ك ل',tasks:[lis('Listen to kaf and lam, then say each 10 times','Noorani Qaida kaf lam'),wri('Write every letter from this week once, from memory'),fla('Flashcards: letters so far','sofar')]},
+  {t:'Week 2 check',f:'✓',tasks:[say('Say all 23 letters so far, in order'),fla('Flashcards: the look-alikes deck','look'),rec('Record yourself and compare')]}
+ ]},
+ {t:'Finish & master',sub:'The last letters, then a full review',days:[
+  {t:'Meem and noon',f:'م ن',add:'م ن',tasks:[lis('Listen to meem and noon, then say each 10 times','Noorani Qaida meem noon'),wri('Write each 5 times'),fla('Flashcards: letters so far','sofar')]},
+  {t:'Ha, waw, ya',f:'ه و ي',add:'ه و ي',tasks:[lis('Listen to ha, waw, ya, then say each 10 times','Noorani Qaida ha waw ya'),dri('Contrast drill: ح (throat) then ه (chest)','ه','ha Ha difference'),fla('Flashcards: letters so far','sofar')]},
+  {t:'Hamza',f:'ء',add:'ء',tasks:[lis('Listen to hamza, then say it 10 times','hamza pronunciation Quran'),dri('Contrast drill: ء then ع','ء','hamza ayn difference'),fla('Flashcards: all 29 letters','sofar')]},
+  {t:'The whole alphabet',f:'ا → ي',tasks:[lis('Listen to the full alphabet from start to end','Noorani Qaida lesson 1 full alphabet'),say('Recite all 28 letters in order, twice'),fla('Flashcards: all letters','all')]},
+  {t:'Look-alike day',f:'س ص · ت ط',tasks:[fla('Look-alikes deck until every card is right','look'),dri('Say each pair 5 times: س/ص, ت/ط, د/ض, ح/ه, ذ/ظ','ص','similar letters')]},
+  {t:'Write from memory',f:'٢٨',tasks:[wri('Write all 28 letters from memory, then check'),wri('Rewrite any you missed 5 times'),fla('Flashcards: all letters','all')]},
+  {t:'Phase 1 checkpoint',f:'★',tasks:[fla('Get all 29 cards right in a row','all'),rec('Record yourself saying the whole alphabet'),chk('Recite the alphabet to a teacher or a friend who reads')]}
+ ]}
+]},
+{name:'Letter Forms',span:'Weeks 4–5',goal:'Recognize every letter when it’s joined inside a word. Most letters keep their dots and core stroke, and only the tail changes.',ready:'You can name every letter in a joined group of 3–4 letters without guessing.',
+ weeks:[
+ {t:'The four positions',sub:'Start, middle and end forms',days:[
+  {t:'How joining works',f:'بـ ـبـ ـب',tasks:[lrn('Learn the 4 positions: alone, start, middle, end','Letters join to their neighbours, and their tails shrink. ب alone is ب, at the start بـ, in the middle ـبـ, at the end ـب. The dot never moves, so follow the dots.'),qai('Listen to the first line of the joined-letters lesson','Noorani Qaida lesson 2 murakkabat joined letters','Lesson 2 · joined letters'),say('Name ب in each of its 4 forms')]},
+  {t:'Boat-shaped letters',f:'ب ت ث ن ي',tasks:[lrn('Five letters share one body when joined','At the start or in the middle, ب ت ث ن ي all look like a small tooth. Only the dots tell them apart: ب 1 below · ت 2 above · ث 3 above · ن 1 above · ي 2 below.'),qai('Find these 5 in the joined-letters lesson and name each one','Noorani Qaida lesson 2 joined letters','Lesson 2'),fla('Flashcards: all letters','all')]},
+  {t:'Cups and teeth',f:'جـ سـ صـ',tasks:[qai('Look at all 4 forms of ج ح خ and س ش ص ض, and name each','Noorani Qaida lesson 2 joined letters','Lesson 2'),wri('Write ج + ح + خ joined together: جحخ')]},
+  {t:'Shape-changers',f:'ع ـعـ ه ـهـ',tasks:[lrn('ع, غ and ه change the most','Middle ع looks like a small filled triangle: ـعـ. Middle ه looks like two loops: ـهـ. Give these two extra time.'),wri('Draw all 4 forms of ع and ه'),qai('Find them in the joined-letters lesson','Noorani Qaida lesson 2 joined letters','Lesson 2')]},
+  {t:'The 6 non-joiners',f:'ا د ذ ر ز و',tasks:[lrn('Memorize the 6 letters that never join the next letter','ا د ذ ر ز و connect to the letter before them, but leave a gap after. That’s why دار (daar) looks like separate pieces. These six explain most of the gaps you’ll see.'),say('Find all six on one page of the Qaida')]},
+  {t:'Break it apart',f:'بسم',tasks:[lrn('Read joined letters right to left, one by one','Example: بسم = ba · seen · meem. Find the dots first, then the shape.'),qai('Name every letter in 10 joined groups, right to left','Noorani Qaida lesson 2 practice','Lesson 2')]},
+  {t:'Week 4 check',f:'✓',tasks:[say('Point to every non-joiner on one Qaida page'),rec('Record yourself naming the letters in 5 joined groups')]}
+ ]},
+ {t:'Spotting letters fast',sub:'Middle and end forms, lam-alif, ta marbuta',days:[
+  {t:'Middle forms',f:'ـعـ ـهـ ـغـ',tasks:[qai('Listen to the joined-letters lesson again and follow along','Noorani Qaida lesson 2','Lesson 2'),say('Find 10 middle-form letters on one page')]},
+  {t:'End forms',f:'ـع ـه ـي',tasks:[say('Name the last letter of 10 words'),qai('Check yourself with the app’s audio','Noorani Qaida lesson 2','Lesson 2')]},
+  {t:'Lam-alif & ta marbuta',f:'لا · ة',tasks:[lrn('لا is lam + alif joined into one shape','When lam is followed by alif they merge into لا. It reads “laa”.'),lrn('ة is a “t” ending with 2 dots','ة (ta marbuta) looks like ه with 2 dots on top. It sounds like “t”, or “h” when you stop on it.'),qai('Find both in the Qaida','Noorani Qaida lam alif ta marbuta','Lesson 2')]},
+  {t:'Write joined groups',f:'بتم',tasks:[wri('Join 2–3 letters yourself, e.g. ب + ت + م → بتم'),wri('Write 10 groups, then name each letter')]},
+  {t:'Timed spotting',f:'⏱',tasks:[say('Name every letter in 5 groups and time yourself'),say('Do it again and try to beat your time')]},
+  {t:'Mixed review',f:'✓',tasks:[qai('Break apart 15 joined groups from the Qaida','Noorani Qaida lesson 2','Lesson 2'),fla('Flashcards: all letters','all')]},
+  {t:'Phase 2 checkpoint',f:'★',tasks:[say('Name every letter in 10 new joined groups, with no mistakes'),rec('Record yourself and compare'),chk('Show a teacher or friend')]}
+ ]}
+]},
+{name:'Vowels & Marks',span:'Weeks 6–8',goal:'Turn letters into sounds. Small marks above or below a letter tell you which vowel to add. Blend each word in one breath: kataba, not ka… ta… ba.',ready:'You can sound out a new 3–4 letter word with any of these marks, even if slowly.',
+ weeks:[
+ {t:'Short vowels',sub:'Fatha, kasra, damma',days:[
+  {t:'Fatha (a)',f:'بَ تَ ثَ',tasks:[lrn('Fatha is a small line above the letter: say “a”','بَ = ba · تَ = ta · ثَ = tha. The line is short, and so is the sound.'),qai('Listen to fatha on the first 14 letters, then repeat','Noorani Qaida harakat fatha lesson','Harakat (vowels) lesson'),say('Read that row twice without audio')]},
+  {t:'Fatha on every letter',f:'ـَ',tasks:[qai('Read all 28 letters with fatha in a steady rhythm','Noorani Qaida fatha all letters','Harakat lesson'),rec('Record one row and compare')]},
+  {t:'Kasra (i)',f:'بِ تِ ثِ',tasks:[lrn('Kasra is a small line below: say “i”','بِ = bi · تِ = ti. Line below, short “i”.'),qai('Read all 28 letters with kasra','Noorani Qaida kasra lesson','Harakat lesson')]},
+  {t:'Damma (u)',f:'بُ تُ ثُ',tasks:[lrn('Damma is a small waw above: say “u”','بُ = bu · تُ = tu. Round your lips slightly.'),qai('Read all 28 letters with damma','Noorani Qaida damma lesson','Harakat lesson'),say('Then mix them: بَ بِ بُ · تَ تِ تُ')]},
+  {t:'Mix all three',f:'بَ بِ بُ',tasks:[qai('Read the mixed-vowel page','Noorani Qaida harakat practice','Harakat lesson'),say('Mark any you stumble on and repeat them 5 times')]},
+  {t:'Blend your first words',f:'كَتَبَ',tasks:[lrn('Blend letters into one smooth word','Don’t pause between letters. كَتَبَ is “kataba” in one breath. Reading “ka – ta – ba” with gaps is the habit to avoid.'),say('Read كَتَبَ (kataba), خَلَقَ (khalaqa), أَخَذَ (akhadha)'),qai('Read 10 more 3-letter words','Noorani Qaida harakat words','Harakat lesson')]},
+  {t:'Week 6 check',f:'✓',tasks:[qai('Read a full Qaida page of short-vowel words','Noorani Qaida harakat','Harakat lesson'),rec('Record and compare'),chk('Recite a page to a teacher or friend')]}
+ ]},
+ {t:'Tanween, sukun, shadda',sub:'The “n” ending, stops and doubles',days:[
+  {t:'Tanween',f:'بً بٍ بٌ',tasks:[lrn('A doubled mark adds an “n”','بً = ban · بٍ = bin · بٌ = bun. Tanween only comes at the end of a word.'),qai('Read tanween on all letters','Noorani Qaida tanween lesson','Tanween lesson')]},
+  {t:'Tanween in words',f:'أَحَدٌ',tasks:[say('Read أَحَدٌ (ahadun) and كُفُوًا (kufuwan)'),qai('Read the tanween practice page','Noorani Qaida tanween practice','Tanween lesson')]},
+  {t:'Sukun (no vowel)',f:'ـْ',tasks:[lrn('A small circle means “stop on this letter”','The letter has no vowel. Join it straight to the vowel before it: أَنْ = an, مِنْ = min, قُلْ = qul.'),say('Read أَنْ مِنْ قُلْ لَمْ'),qai('Listen to the sukun lesson and repeat','Noorani Qaida sukoon jazm lesson','Sukun (jazm) lesson')]},
+  {t:'Sukun in words',f:'✓',tasks:[qai('Read the sukun practice page','Noorani Qaida sukoon practice','Sukun lesson'),rec('Record one line and compare')]},
+  {t:'Shadda (double)',f:'ـّ',tasks:[lrn('A small “w” shape means “say it twice”','The letter is doubled: once with sukun, once with its vowel. رَبِّ = rab-bi · إِنَّ = in-na.'),say('Read رَبِّ إِنَّ ثُمَّ'),qai('Listen to the shadda lesson and repeat','Noorani Qaida tashdeed lesson','Tashdeed lesson')]},
+  {t:'Your first tajweed rule',f:'نّ مّ',tasks:[taj('Ghunna: hum through your nose on نّ and مّ for 2 beats','ghunna','ghunnah'),qai('Read the shadda practice page, applying the hum','Noorani Qaida tashdeed practice','Tashdeed lesson')]},
+  {t:'Week 7 check',f:'✓',tasks:[qai('Read the mixed review page','Noorani Qaida review','Review page'),rec('Record and compare'),chk('Recite to a teacher or friend')]}
+ ]},
+ {t:'Long vowels (madd)',sub:'Stretch for 2 beats',days:[
+  {t:'Alif madd',f:'بَا',tasks:[lrn('Fatha + alif = a long “aa” for 2 beats','بَا = baa. Count “one-two” in your head while you hold it.'),say('Read قَالَ (qaala) and نَار (naar)'),qai('Listen to the madd lesson and repeat','Noorani Qaida huroof madd lesson','Madd letters lesson')]},
+  {t:'Alif madd in words',f:'✓',tasks:[qai('Read the alif-madd practice page','Noorani Qaida madd practice','Madd lesson'),rec('Record one line and compare')]},
+  {t:'Ya and waw madd',f:'بِي بُو',tasks:[lrn('Kasra + ya = “ee” · Damma + waw = “oo”','بِي = bee · بُو = boo. Both are 2 beats.'),say('Read فِيهِ (feehi), نُور (noor), يَقُولُ (yaqoolu)'),qai('Read the ya and waw madd page','Noorani Qaida madd ya waw','Madd lesson')]},
+  {t:'Standing marks',f:'ٰ',tasks:[lrn('A small standing alif also means a long “aa”','You’ll see it in ٱلرَّحْمَٰنِ (ar-rahmaan). Read it exactly like an alif madd.'),qai('Listen to the standing fatha lesson','Noorani Qaida standing fatha khada zabar','Standing fatha lesson')]},
+  {t:'Short vs long',f:'مَلِك · مَالِك',tasks:[say('Read مَلِك (malik) and مَالِك (maalik) side by side, 10 times'),lrn('Length changes meaning','malik means “king”, while maalik means “owner” or “master”. Both appear in the Quran. Hold long vowels for their full 2 beats.')]},
+  {t:'Mixed reading',f:'✓',tasks:[qai('Read 2 mixed-word pages','Noorani Qaida mixed practice','Mixed lessons'),rec('Record one and compare')]},
+  {t:'Phase 3 checkpoint',f:'★',tasks:[say('Sound out 10 new words without audio'),chk('Recite to a teacher, or try Tarteel follow-along')]}
+ ]}
+]},
+{name:'Real Words',span:'Weeks 9–11',goal:'Read actual Quranic text. A few rules make it look different from the Qaida drills: the word “al-”, the connecting alif and the stop signs.',ready:'You can read a full ayah slowly, with correct stops, without spelling out each letter.',
+ weeks:[
+ {t:'The word “al-”',sub:'Sun and moon letters',days:[
+  {t:'What “al-” is',f:'ال',tasks:[lrn('ال means “the”','It appears on almost every line of the Quran. Sometimes you say the L, and sometimes you don’t. This week teaches which.'),sur('Open Surah An-Naba’ and spot 10 “al-” words',78)]},
+  {t:'Moon letters',f:'ٱلْقَمَر',tasks:[lrn('Before moon letters, say the L','al-qamar. The L carries a sukun. The 14 moon letters are: ا ب ج ح خ ع غ ف ق ك م ه و ي'),say('Read 10 moon-letter words from the Qaida or Juz ‘Amma')]},
+  {t:'Sun letters',f:'ٱلشَّمْس',tasks:[lrn('Before sun letters, the L goes silent','The next letter doubles instead: ash-shams. The 14 sun letters are: ت ث د ذ ر ز س ش ص ض ط ظ ل ن'),say('Read 10 sun-letter words')]},
+  {t:'The shortcut',f:'ـّ',tasks:[lrn('An easy way to tell them apart','If the letter after ال has a shadda, the L is silent. If the L has a sukun, say it.'),say('Sort 20 words into sun and moon')]},
+  {t:'Al-Fatiha words',f:'ٱلْحَمْدُ',tasks:[sur('Listen to Al-Fatiha and pick out the “al-” words',1),say('Read al-hamdu, ar-rahmaani, al-‘aalameen 5 times each')]},
+  {t:'Mixed drill',f:'✓',tasks:[sur('Read 20 “al-” words from Surah An-Naba’',78),bon('Bonus: learn 5 of the most common Quran words')]},
+  {t:'Week 9 check',f:'✓',tasks:[rec('Record 2 lines with “al-” words',78),chk('Recite to a teacher or friend')]}
+ ]},
+ {t:'Joining words',sub:'Connecting alif, silent letters, the name Allah',days:[
+  {t:'Connecting alif',f:'ٱ',tasks:[lrn('In the middle of a sentence, ٱ is silent','Slide from the previous word straight into the next letter: بِسْمِ ٱللَّهِ = bismil-laah, not bismi al-laah.'),sur('Listen to the Bismillah and hear how the words join',1)]},
+  {t:'Silent letters',f:'قَالُوا',tasks:[lrn('A letter with no mark is usually silent','Example: the final alif in قَالُوا (qaaloo) isn’t pronounced.'),say('Find 5 silent letters on one page')]},
+  {t:'The name Allah',f:'ٱللَّه',tasks:[lrn('Heavy or light L','After a fatha or damma, the L in Allah is heavy and deep: qaalal-laahu. After a kasra it’s light: bil-laahi.'),say('Read 5 examples out loud')]},
+  {t:'Two words at a time',f:'✓',tasks:[qai('Read word pairs with no pause between them','Noorani Qaida last lesson Quranic phrases','The Qaida’s final lessons')]},
+  {t:'Full phrases',f:'بِسْمِ ٱللَّهِ',tasks:[sur('Read the full Bismillah smoothly, 5 times',1),say('Read 2 lines of phrases from the Qaida')]},
+  {t:'Mixed review',f:'✓',tasks:[sur('Read 3 lines of Surah An-Naba’ slowly',78),bon('Bonus: 5 more common words')]},
+  {t:'Week 10 check',f:'✓',tasks:[rec('Record 3 lines and compare',78),chk('Teacher or Tarteel check-in')]}
+ ]},
+ {t:'Stops & Al-Fatiha',sub:'Stop signs, then your first full surah',days:[
+  {t:'Stop signs',f:'۝ مـ لا ج',tasks:[lrn('The small signs above the line tell you where to pause','۝ end of an ayah, best place to stop · مـ must stop · لا don’t stop here · ج you may stop · صلى continuing is better · قلى stopping is better.'),sur('Find each sign on a page of Juz ‘Amma',78)]},
+  {t:'How to stop on a word',f:'ٱلْعَٰلَمِينَ',tasks:[lrn('When you stop, drop the last vowel','The last letter takes a sukun: ٱلْعَٰلَمِينَ becomes al-‘aalameen. A final ة becomes “h”, and a final tanween with fatha becomes “aa”.'),say('Practice stopping on 10 ayah endings')]},
+  {t:'Al-Fatiha, ayahs 1–3',f:'١ – ٣',tasks:[sur('Listen, pause, and repeat ayahs 1–3, 3 times each',1),say('Then read them alone')]},
+  {t:'Al-Fatiha, ayahs 4–7',f:'٤ – ٧',tasks:[sur('Same method for ayahs 4–7',1),say('Mark any word you tripped on')]},
+  {t:'Al-Fatiha with audio',f:'✓',tasks:[sur('Read along with the audio 3 times',1),say('Then read it 3 times alone')]},
+  {t:'Al-Fatiha alone',f:'✓',tasks:[say('Read the whole surah from the page, with no audio'),rec('Record it',1)]},
+  {t:'Phase 4 checkpoint',f:'★',tasks:[chk('Recite Al-Fatiha to a teacher or to Tarteel'),say('Drill any words that were flagged')]}
+ ]}
+]},
+{name:'Short Surahs',span:'Weeks 12–16',goal:'Move into the Mushaf, starting with surahs you already know by ear from salah. You’ll add one tajweed rule each week.',ready:'You can read the last 10 surahs from the Mushaf on your own. After that, keep going backward through Juz ‘Amma.',
+ weeks:[
+ {t:'Al-Fatiha, polished',sub:'Tajweed: ghunna in depth',days:[
+  {t:'Ghunna in depth',f:'نّ مّ',tasks:[taj('Ghunna: a 2-beat nasal hum on نّ and مّ','ghunna','ghunnah',114),sur('Find every ghunna in An-Nas',114)]},
+  {t:'Fatiha, line by line',f:'١',tasks:[sur('Listen, pause, repeat each ayah 3 times',1),say('Read the whole surah alone, 3 times')]},
+  {t:'Fatiha with Al-Husary',f:'✓',tasks:[sur('Follow Al-Husary’s recitation with your finger',1),say('Read alone 3 times')]},
+  {t:'Fatiha alone',f:'✓',tasks:[say('Read Al-Fatiha 5 times from the page'),say('Drill any shaky words 5 times each')]},
+  {t:'Fatiha, recorded',f:'●',tasks:[rec('Record yourself and compare word by word',1),say('Fix 1–2 words')]},
+  {t:'Fatiha in salah',f:'✓',tasks:[lrn('Read it from the page before each prayer today','Before each salah, read Al-Fatiha once from the Mushaf, then pray. Your reading and your prayer start to reinforce each other.',{s:1}),bon('Bonus: learn the words of Al-Fatiha')]},
+  {t:'Week 12 check',f:'✓',tasks:[chk('Recite Al-Fatiha to a teacher or Tarteel')]}
+ ]},
+ {t:'The three Quls',sub:'Tajweed: qalqala (the bounce)',days:[
+  {t:'Qalqala',f:'ق ط ب ج د',tasks:[taj('Qalqala: a slight bounce on ق ط ب ج د when they carry a sukun','qalqala','qalqalah',112),sur('Hear it at the end of each ayah of Al-Ikhlas',112)]},
+  {t:'Al-Ikhlas (112)',f:'قُلْ هُوَ ٱللَّهُ',tasks:[sur('Listen, pause, repeat each ayah',112),say('Read alone 3 times')]},
+  {t:'Al-Ikhlas, alone',f:'✓',tasks:[sur('Read it 5 times from the page',112),say('Point to every qalqala letter')]},
+  {t:'Al-Falaq (113)',f:'قُلْ أَعُوذُ',tasks:[sur('Listen, pause, repeat each ayah',113),say('Read alone 3 times')]},
+  {t:'An-Nas (114)',f:'مَلِكِ ٱلنَّاسِ',tasks:[sur('Listen, pause, repeat each ayah',114),say('Read alone 3 times')]},
+  {t:'All three Quls',f:'✓',tasks:[sur('Read 112, 113 and 114 back to back',112),rec('Record and compare',112)]},
+  {t:'Week 13 check',f:'✓',tasks:[chk('Recite the three Quls to a teacher or Tarteel'),sur('Review Al-Fatiha once',1)]}
+ ]},
+ {t:'Three short surahs',sub:'Tajweed: madd lengths',days:[
+  {t:'Madd lengths',f:'~',tasks:[taj('Madd: 2 beats normally, 4–6 beats under a wavy line','madd','madd',108),sur('Find the wavy lines in Al-Kawthar',108)]},
+  {t:'Al-Kawthar (108)',f:'إِنَّآ أَعْطَيْنَٰكَ',tasks:[sur('Listen, pause, repeat',108),say('Read alone 3 times')]},
+  {t:'Al-‘Asr (103)',f:'وَٱلْعَصْرِ',tasks:[sur('Listen, pause, repeat',103),say('Read alone 3 times')]},
+  {t:'Al-Kafirun (109)',f:'قُلْ يَٰٓأَيُّهَا',tasks:[sur('Listen, pause, repeat',109),say('Read alone 3 times')]},
+  {t:'All three',f:'✓',tasks:[sur('Read 108, 103 and 109 back to back',108),say('Count the madd beats as you go')]},
+  {t:'Review',f:'✓',tasks:[sur('Re-read every surah from weeks 12–14 once',1),rec('Record one',103)]},
+  {t:'Week 14 check',f:'✓',tasks:[chk('Recite to a teacher or Tarteel')]}
+ ]},
+ {t:'Four more surahs',sub:'Tajweed: noon sakin, part 1',days:[
+  {t:'Noon sakin: say it clearly',f:'نْ',tasks:[taj('Before the 6 throat letters ء ه ع ح غ خ, say the n clearly','izhar (clear noon)','izhar noon sakinah'),lrn('Why it matters','A noon with sukun (or tanween) changes depending on the letter after it. Before throat letters it stays clear. Next week you’ll learn the other three cases.')]},
+  {t:'An-Nasr (110)',f:'إِذَا جَآءَ',tasks:[sur('Listen, pause, repeat',110),say('Read alone 3 times')]},
+  {t:'Al-Masad (111)',f:'تَبَّتْ',tasks:[sur('Listen, pause, repeat',111),say('Read alone 3 times')]},
+  {t:'Quraysh (106)',f:'لِإِيلَٰفِ',tasks:[sur('Listen, pause, repeat',106),say('Read alone 3 times')]},
+  {t:'Al-Ma‘un (107)',f:'أَرَءَيْتَ',tasks:[sur('Listen, pause, repeat',107),say('Read alone 3 times')]},
+  {t:'All four',f:'✓',tasks:[sur('Read 110, 111, 106 and 107 back to back',110),rec('Record one',110)]},
+  {t:'Week 15 check',f:'✓',tasks:[chk('Recite to a teacher or Tarteel'),sur('Review the three Quls',112)]}
+ ]},
+ {t:'Completing the last 10',sub:'Tajweed: noon sakin, part 2, and heavy letters',days:[
+  {t:'Merge, flip, hide',f:'يرملون',tasks:[taj('Noon sakin, part 2: merge, flip and hide','idgham · iqlab · ikhfa','idgham iqlab ikhfa noon sakinah'),lrn('The three other cases','Merge (idgham) into the next letter before ي ر م ل و ن. Flip it to an “m” (iqlab) before ب. Hide it with a hum (ikhfa) before the remaining 15 letters. Audio helps most here, so ask a teacher to demonstrate.')]},
+  {t:'Al-Fil (105)',f:'أَلَمْ تَرَ',tasks:[sur('Listen, pause, repeat',105),say('Read alone 3 times')]},
+  {t:'Al-Humaza (104)',f:'وَيْلٌ',tasks:[sur('Listen, pause, repeat',104),say('Read alone 3 times')]},
+  {t:'Heavy letters',f:'خص ضغط قظ',tasks:[taj('These 7 are always said full, from the back of the mouth','heavy letters (tafkheem)','tafkheem heavy letters'),say('Read 10 words that contain them','ص')]},
+  {t:'Last 10, part 1',f:'١٠٥–١٠٩',tasks:[sur('Read surahs 105–109 back to back',105),say('Mark any shaky words')]},
+  {t:'Last 10, part 2',f:'١١٠–١١٤',tasks:[sur('Read surahs 110–114 back to back',110),rec('Record the whole set',110)]},
+  {t:'Milestone: the last 10',f:'★',tasks:[chk('Recite the last 10 surahs to a teacher'),lrn('What comes next','Keep going backward through Juz ‘Amma, about one surah a week: 103, 102, 101 and on. Keep the same daily rhythm of listen, imitate, recall and review, and keep your weekly check-in. Alhamdulillah, you can read the Quran.')]}
+ ]}
+]}
+];
+
+/* flatten into days */
+const DAYS=[]; let addSoFar=[];
+PHASES.forEach((ph,pi)=>{ph.days=[];ph.weeks.forEach((w,wi)=>{w.num=null;w.days.forEach((d,di)=>{
+  const g=DAYS.length+1; d.g=g; d.pi=pi; d.wi=wi; d.di=di;
+  if(d.add) addSoFar=addSoFar.concat(d.add.split(' '));
+  d.known=addSoFar.slice();
+  const list=[];
+  if(g>1){const prev=DAYS[g-2]; list.push(T('review','Review Day '+(g-1)+': '+prev.t,{prev:g-1}));}
+  d.tasks.forEach(t=>list.push(t));
+  d.all=list.map((t,i)=>Object.assign({},t,{id:g+'-'+i}));
+  DAYS.push(d); ph.days.push(d);
+});});});
+let wn=0; PHASES.forEach(ph=>ph.weeks.forEach(w=>{w.num=++wn;}));
+
+/* ================= STATE + SYNC ================= */
+const KEY='quranPath.v2';
+let S={done:{},boxes:{}};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+let remote=null, saveTimer=null;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  if(remote){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{Promise.resolve(remote.set({done:S.done,boxes:S.boxes,at:Date.now()})).catch(()=>{});}catch(e){}},1200);}
+}
+async function initSync(){
+  try{
+    if(typeof claude==='undefined'||!claude.use) return;
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user) return;
+    const id=await user.id(); if(!id) return;
+    const ref=db.collection('data/users/'+id).doc('progress');
+    let data=null;
+    const snap=await Promise.race([ref.get(),new Promise((_,rej)=>setTimeout(()=>rej('t'),10000))]);
+    if(snap){data=typeof snap.data==='function'?snap.data():(snap.data&&typeof snap.data==='object'?snap.data:snap);}
+    if(data&&data.done){Object.assign(S.done,data.done);for(const k in (data.boxes||{}))S.boxes[k]=Math.max(S.boxes[k]||1,data.boxes[k]);}
+    remote=ref; save(); renderAll();
+    window.SYNC_ON=true;
+  }catch(e){}
+}
+
+/* ================= TRANSLITERATION ================= */
+const LS={'ا':'a','أ':'ʾa','إ':'ʾi','ب':'b','ت':'t','ث':'th','ج':'j','ح':'H','خ':'kh','د':'d','ذ':'dh','ر':'r','ز':'z','س':'s','ش':'sh','ص':'S','ض':'D','ط':'T','ظ':'DH','ع':'ʿ','غ':'gh','ف':'f','ق':'q','ك':'k','ل':'l','م':'m','ن':'n','ه':'h','و':'w','ي':'y','ى':'a','ء':'ʾ','ة':'h'};
+const TR={
+ 'رَّبِّ زِدْنِى عِلْمًا':'rab·bi zid·nee ʿil·maa','دار':'daar','بسم':'b·s·m','لا':'laa','ة':'h/t',
+ 'بَ تَ ثَ':'ba ta tha','بَ':'ba','تَ':'ta','ثَ':'tha','ـَ':'a','بِ تِ ثِ':'bi ti thi','بِ':'bi','تِ':'ti',
+ 'بُ تُ ثُ':'bu tu thu','بُ':'bu','تُ':'tu','بَ بِ بُ':'ba bi bu','تَ تِ تُ':'ta ti tu',
+ 'كَتَبَ':'ka·ta·ba','خَلَقَ':'kha·la·qa','أَخَذَ':'ʾa·kha·dha',
+ 'بً بٍ بٌ':'ban bin bun','بً':'ban','بٍ':'bin','بٌ':'bun','أَحَدٌ':'ʾa·Ha·dun','كُفُوًا':'ku·fu·wan',
+ 'ـْ':'','ـّ':'','ٰ':'aa','ٱ':'','۝ مـ لا ج':'','۝':'','مـ':'','صلى':'','قلى':'',
+ 'أَنْ':'ʾan','مِنْ':'min','قُلْ':'qul','أَنْ مِنْ قُلْ لَمْ':'ʾan min qul lam',
+ 'رَبِّ':'rab·bi','إِنَّ':'ʾin·na','رَبِّ إِنَّ ثُمَّ':'rab·bi ʾin·na thum·ma','نّ مّ':'nn mm','نّ':'nn','مّ':'mm','نْ':'n',
+ 'بَا':'baa','قَالَ':'qaa·la','نَار':'naar','بِي بُو':'bee boo','بِي':'bee','بُو':'boo','فِيهِ':'fee·hi','نُور':'noor','يَقُولُ':'ya·qoo·lu',
+ 'ٱلرَّحْمَٰنِ':'ar·raH·maa·ni','مَلِك':'ma·lik','مَالِك':'maa·lik','ال':'al','ٱلْقَمَر':'al·qa·mar','ٱلشَّمْس':'ash·shams','ٱلْحَمْدُ':'al·Ham·du',
+ 'بِسْمِ ٱللَّهِ':'bis·mi l·laa·hi','قَالُوا':'qaa·loo','ٱللَّه':'al·laah','ٱلْعَٰلَمِينَ':'al·ʿaa·la·meen',
+ 'قُلْ هُوَ ٱللَّهُ':'qul hu·wa l·laa·hu','قُلْ أَعُوذُ':'qul ʾa·ʿoo·dhu','مَلِكِ ٱلنَّاسِ':'ma·li·ki n·naas',
+ 'إِنَّآ أَعْطَيْنَٰكَ':'ʾin·naa ʾaʿ·Tay·naa·ka','وَٱلْعَصْرِ':'wal·ʿaSr','قُلْ يَٰٓأَيُّهَا':'qul yaa·ʾay·yu·haa',
+ 'إِذَا جَآءَ':'ʾi·dhaa jaa·ʾa','تَبَّتْ':'tab·bat','لِإِيلَٰفِ':'li·ʾee·laa·fi','أَرَءَيْتَ':'ʾa·ra·ʾay·ta','أَلَمْ تَرَ':'ʾa·lam ta·ra','وَيْلٌ':'way·lun',
+ 'أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيْطَٰنِ ٱلرَّجِيمِ':'ʾa·ʿoo·dhu bil·laa·hi mi·na sh·shay·Taa·ni r·ra·jeem',
+ 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ':'bis·mi l·laa·hi r·raH·maa·ni r·ra·Heem',
+ 'صَ':'Sa','سَمَاع':'sa·maaʿ','تَلْقِين':'tal·qeen','تَذَكُّر':'ta·dhak·kur','مُرَاجَعَة':'mu·raa·ja·ʿah',
+ 'الفاتحة':'al·faa·ti·Hah','النبأ':'an·na·baʾ','العصر':'al·ʿaSr','الهمزة':'al·hu·ma·zah','الفيل':'al·feel','قريش':'qu·raysh','الماعون':'al·maa·ʿoon',
+ 'آدَم':'ʾaa·dam','إِدْرِيس':'ʾid·rees','نُوح':'nooH','هُود':'hood','صَالِح':'Saa·liH','إِبْرَاهِيم':'ʾib·raa·heem','لُوط':'looT','إِسْمَاعِيل':'ʾis·maa·ʿeel','إِسْحَاق':'ʾis·Haaq','يَعْقُوب':'yaʿ·qoob','يُوسُف':'yoo·suf','أَيُّوب':'ʾay·yoob','شُعَيْب':'shu·ʿayb','مُوسَىٰ':'moo·saa','هَارُون':'haa·roon','ذُو ٱلْكِفْل':'dhul kifl','دَاوُود':'daa·wood','سُلَيْمَان':'su·lay·maan','إِلْيَاس':'ʾil·yaas','ٱلْيَسَع':'al·ya·saʿ','يُونُس':'yoo·nus','زَكَرِيَّا':'za·ka·riy·yaa','يَحْيَىٰ':'yaH·yaa','عِيسَىٰ':'ʿee·saa','مُحَمَّد':'mu·Ham·mad','جِبْرِيل':'jib·reel','وَحْي':'waHy','تَوْحِيد':'taw·Heed',
+ 'الكوثر':'al·kaw·thar','الكافرون':'al·kaa·fi·roon','النصر':'an·naSr','المسد':'al·ma·sad','الإخلاص':'al·ʾikh·laaS','الفلق':'al·fa·laq','الناس':'an·naas'
+};
+function trWord(w){
+  if(TR[w]!==undefined) return TR[w];
+  const base=w.replace(/\u0640/g,'');
+  if(!base||/[\u064B-\u065F\u0670]/.test(base)) return null;
+  const parts=[...base].map(c=>LS[c]);
+  return parts.every(Boolean)?parts.join('·'):null;
+}
+function gloss(ar,cls){
+  ar=ar.trim(); const words=ar.split(/\s+/); let trs;
+  const whole=TR[ar];
+  if(whole!==undefined){ if(whole==='') return null; trs=whole.split(' '); if(trs.length!==words.length) return `<span class="gl ${cls||''}"><span class="gw"><span class="a">${ar}</span><span class="l">${esc(whole)}</span></span></span>`; }
+  else { trs=words.map(trWord); if(trs.some(x=>x===null)) return null; }
+  return `<span class="gl ${cls||''}">${words.map((w,i)=>`<span class="gw"><span class="a">${w}</span>${trs[i]?`<span class="l">${esc(trs[i])}</span>`:''}</span>`).join('')}</span>`;
+}
+function arBlock(ar,cls){return gloss(ar,cls)||`<span class="ar ${cls||''}">${esc(ar)}</span>`;}
+
+/* ================= HELPERS ================= */
+const $=s=>document.querySelector(s);
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function arw(s){return esc(s).replace(/[؀-ۿݐ-ݿ][؀-ۿݐ-ݿـً-ٰٟۖ-ۭ ]*/g,m=>{const t=m.trimEnd();const g=gloss(t);return (g?`<span style="font-size:1.25em">${g}</span>`:`<span class="ar" style="font-size:1.25em">${t}</span>`)+(m.length>t.length?' ':'');});}
+const isAr=s=>/[؀-ۿ]/.test(s);
+function dayDone(d){return d.all.every(t=>S.done[t.id]);}
+function dayCount(d){return d.all.filter(t=>S.done[t.id]).length;}
+function nextDay(){const d=DAYS.find(d=>!dayDone(d));return d?d.g:DAYS.length;}
+
+const PRINCIPLES=[
+ ['Listen first, then imitate (talaqqi)','The Quran has always been taught by ear: the teacher recites, the student listens, imitates, is corrected, then recites back. Studies of this method find it improves articulation, tajweed and fluency.','Each lesson starts with a Listen task, and each week ends with a check-in.','https://jurnal.uisu.ac.id/index.php/tsh/article/download/14256/pdf'],
+ ['Test yourself instead of re-reading','Recalling before you look, and reviewing at spaced intervals, builds long-term memory. A 2025 study found spaced-repetition flashcards significantly improved Arabic retention.','The flashcards bring back weak letters more often and known ones less.','https://jurnal.yudharta.ac.id/v2/index.php/studi-arab/article/view/6333'],
+ ['Short and daily beats long and rare','Adults who skip days lose letter shapes fast, and one missed class easily becomes a missed week. Teachers recommend 15–20 minutes daily instead of rare long sessions.','About 25 minutes a day. Missed a day? Do just the review task.','https://www.quransheikh.com/challenges-adults-face-in-learning-noorani-qaida/'],
+ ['Master one lesson before the next','Rushing ahead is a top reason adults stall. Measure progress by fewer mistakes, not by pages finished.','“Today” always shows your next unfinished day, not a calendar date, so repeating a day is built in.','https://www.quransheikh.com/challenges-adults-face-in-learning-noorani-qaida/'],
+ ['Drill look-alikes side by side','Mixing up similar letters, like س and ص or ت and ط, is one of the most common beginner errors.','Contrast drills in weeks 2–3 and a look-alikes deck.','https://www.quransheikh.com/benefits-of-learning-noorani-qaida/'],
+ ['Start from what you already know','Surahs you know by ear from salah are the easiest bridge into reading, and about 125 common words make up roughly half of the Quran’s words.','Phase 5 starts with Al-Fatiha and the salah surahs. Optional word tasks begin in week 9.','https://apps.apple.com/us/app/learn-quran/id584350014']
+];
+
+/* ================= PROPHETS ================= */
+// k: key, ar: Arabic name, en: English name(s), sent: who they were sent to, era, story, sig: significance, refs: where to read
+const PROPHETS={
+ adam:{ar:'آدَم',en:'Adam',tag:'First human, first prophet',era:'The beginning of humanity',sent:'His children, the first human family',
+  story:'Allah created him from clay, breathed life into him and taught him the names of all things. The angels bowed to him, but Iblis refused out of pride. Adam and his wife lived in the Garden, ate from the forbidden tree when Shaytan tempted them, then turned to Allah in repentance and were forgiven. They were sent down to earth to live and worship there.',
+  sig:'Father of all people. His story teaches that humans make mistakes, and that repentance (tawbah) brings Allah’s forgiveness.',refs:'Al-Baqarah 2:30–39 · Al-A‘raf 7:11–25 · Taha 20:115–123'},
+ idris:{ar:'إِدْرِيس',en:'Idris (Enoch)',tag:'A man of truth',era:'Between Adam and Nuh (traditional view)',sent:'Adam’s descendants',
+  story:'The Quran calls him a man of truth and a prophet, and says Allah raised him to a high station. Islamic tradition places him early in human history, between Adam and Nuh, and some reports describe him as among the first to write with a pen.',
+  sig:'Named among the patient and the righteous. An example of truthfulness.',refs:'Maryam 19:56–57 · Al-Anbiya 21:85'},
+ nuh:{ar:'نُوح',en:'Nuh (Noah)',tag:'One of the five greatest messengers',era:'Ancient, before any written history',sent:'His people, who had turned to idol worship',uz:1,
+  story:'He called his people to worship Allah alone for 950 years, by day and by night, in public and in private. Only a few believed. Allah told him to build the ark, and the flood came. Even one of his own sons refused to board and drowned.',
+  sig:'One of the Ulul-‘Azm, the five messengers of firm resolve. A model of patience in calling people to Allah for a very long time. Surah 71 is named after him.',refs:'Hud 11:25–49 · Al-‘Ankabut 29:14 · Nuh 71'},
+ hud:{ar:'هُود',en:'Hud',tag:'Messenger to ‘Ad',era:'Ancient, after Nuh',sent:'The people of ‘Ad in al-Ahqaf (southern Arabia), a strong nation known for tall buildings',
+  story:'‘Ad were powerful and proud. Hud called them to worship Allah alone and thank Him for their strength. They mocked him, and a fierce, freezing wind destroyed them over seven nights and eight days.',
+  sig:'One of the Arab prophets. His story warns that power and wealth don’t protect anyone from Allah.',refs:'Hud 11:50–60 · Al-Haqqah 69:6–8 · Surah 11 is named after him'},
+ salih:{ar:'صَالِح',en:'Salih',tag:'Messenger to Thamud',era:'Ancient, after ‘Ad',sent:'The people of Thamud at al-Hijr (north-west Arabia), who carved homes into mountains',
+  story:'Thamud asked for a sign, and Allah sent a she-camel from the rock. Salih warned them not to harm her. They killed her, and a mighty blast destroyed them three days later. Their carved rock homes at al-Hijr still stand.',
+  sig:'One of the Arab prophets. His story warns against asking for signs and then rejecting them.',refs:'Hud 11:61–68 · Ash-Shams 91:11–15'},
+ ibrahim:{ar:'إِبْرَاهِيم',en:'Ibrahim (Abraham)',tag:'Friend of Allah, father of prophets',era:'Around 2000–1800 BCE (historians’ estimate)',sent:'His people in Mesopotamia (Iraq), then the lands of Sham and Makkah',uz:1,
+  story:'As a young man he reasoned his way past the stars, the moon and the sun to worship their Creator. He broke his people’s idols, and they threw him into a fire that Allah made cool and safe. He left his wife Hajar and baby Ismail in Makkah by Allah’s command, was tested with the sacrifice of his son, and with Ismail built the Ka‘bah.',
+  sig:'Called Khalil Allah, the close friend of Allah. Almost every later prophet descends from him. Islam is called the way (millah) of Ibrahim, and Hajj and Eid al-Adha follow his footsteps. He was given scriptures (suhuf).',refs:'Al-Baqarah 2:124–132 · Al-An‘am 6:74–83 · Al-Anbiya 21:51–70 · As-Saffat 37:99–111'},
+ lut:{ar:'لُوط',en:'Lut (Lot)',tag:'Ibrahim’s nephew',era:'Time of Ibrahim',sent:'The people of Sodom, near the Dead Sea',
+  story:'He believed in Ibrahim’s message and migrated with him. He was sent to a people who openly practiced shameful acts and robbed travelers. When they refused to stop, angels came to Lut, told him to leave by night with his family, and the towns were overturned. His wife stayed behind with the wrongdoers.',
+  sig:'Shows standing for what is right even when you are alone among your people.',refs:'Hud 11:77–83 · Ash-Shu‘ara 26:160–175'},
+ ismail:{ar:'إِسْمَاعِيل',en:'Ismail (Ishmael)',tag:'Son of Ibrahim and Hajar',era:'Time of Ibrahim',sent:'The people of Makkah and Arabia',
+  story:'As a baby in the valley of Makkah, his mother Hajar ran between Safa and Marwah searching for water, and Allah brought out Zamzam. When his father told him of the dream of sacrifice, he said, “Do what you are commanded, you will find me patient,” and Allah ransomed him with a ram. He helped his father raise the walls of the Ka‘bah.',
+  sig:'Ancestor of the Arabs and of the Prophet Muhammad ﷺ. Sa‘i in Hajj and Umrah remembers his mother. The Quran calls him true to his promise.',refs:'Al-Baqarah 2:127–129 · Maryam 19:54–55 · As-Saffat 37:100–107'},
+ ishaq:{ar:'إِسْحَاق',en:'Ishaq (Isaac)',tag:'Son of Ibrahim and Sarah',era:'Time of Ibrahim',sent:'His people in the land of Sham',
+  story:'Angels brought the good news of his birth to Ibrahim and Sarah in their old age. Sarah laughed in surprise. He became a prophet and the father of Yaqub.',
+  sig:'Through him came the long line of the prophets of Bani Isra’il.',refs:'Hud 11:69–73 · As-Saffat 37:112–113'},
+ yaqub:{ar:'يَعْقُوب',en:'Yaqub (Jacob)',tag:'Also named Isra’il',era:'Around 1800–1700 BCE (historians’ estimate)',sent:'His family and people in Sham',
+  story:'Father of twelve sons, who became the twelve tribes of Israel. He lost his beloved son Yusuf for many years and grieved until his eyes turned white, but he never complained except to Allah and never lost hope.',
+  sig:'Bani Isra’il (the Children of Israel) are named after him. He is the model of “sabrun jamil,” beautiful patience. On his deathbed he asked his sons whom they would worship after him.',refs:'Al-Baqarah 2:132–133 · Yusuf 12:18, 12:83–87'},
+ yusuf:{ar:'يُوسُف',en:'Yusuf (Joseph)',tag:'The best of stories',era:'Around 1700 BCE (historians’ estimate)',sent:'The people of Egypt',
+  story:'His jealous brothers threw him in a well. He was sold as a slave in Egypt, resisted temptation, was jailed unjustly, and interpreted the king’s dream. He became the minister over Egypt’s storehouses, saved the region from famine, and forgave his brothers when they came to him.',
+  sig:'The Quran calls his story “the best of stories.” It teaches patience, chastity, trust in Allah’s plan and forgiveness. An entire surah tells it from start to finish.',refs:'Surah Yusuf (12), the whole surah'},
+ ayyub:{ar:'أَيُّوب',en:'Ayyub (Job)',tag:'The model of patience',era:'Uncertain (tradition places him among Ishaq’s descendants)',sent:'His people',
+  story:'He was tested with the loss of his wealth, his children and his health for many years. He kept praising Allah and called on Him gently: “Harm has touched me, and You are the Most Merciful of the merciful.” Allah healed him and gave him back his family and more.',
+  sig:'The Quran says, “We found him patient. What an excellent servant!” He shows how to keep faith through long illness and loss.',refs:'Al-Anbiya 21:83–84 · Sad 38:41–44'},
+ shuayb:{ar:'شُعَيْب',en:'Shu‘ayb',tag:'Messenger to Madyan',era:'Before Musa (tradition)',sent:'The people of Madyan (north-west Arabia), traders who cheated in weights and measures',
+  story:'He called them to worship Allah alone and to trade honestly, giving full measure and full weight. They mocked his prayers and threatened to expel him. An earthquake and a blast destroyed them.',
+  sig:'His message ties faith directly to honest business. Tradition says he descends from Ibrahim through Madyan. Some scholars identify him as the old man of Madyan whose daughter Musa married, but others disagree.',refs:'Hud 11:84–95 · Ash-Shu‘ara 26:176–191'},
+ musa:{ar:'مُوسَىٰ',en:'Musa (Moses)',tag:'The one Allah spoke to',era:'Around 1300–1200 BCE (historians’ estimate)',sent:'Pharaoh and the Children of Israel in Egypt',uz:1,
+  story:'Saved as a baby in a basket on the Nile and raised in Pharaoh’s own palace. Allah spoke to him directly at the burning bush on Mount Tur. He confronted Pharaoh with nine signs, led Bani Isra’il out of Egypt, and Allah parted the sea for them. He received the Tawrah.',
+  sig:'The prophet mentioned most often in the Quran, over 130 times. Called Kalim Allah because Allah spoke to him. One of the Ulul-‘Azm. Muslims fast on Ashura to thank Allah for saving him.',refs:'Taha 20:9–98 · Al-Qasas 28:3–46 · Ash-Shu‘ara 26:10–68'},
+ harun:{ar:'هَارُون',en:'Harun (Aaron)',tag:'Musa’s brother and helper',era:'Time of Musa',sent:'Pharaoh and the Children of Israel',
+  story:'Musa asked Allah to make his brother Harun a prophet to help him, because Harun spoke more clearly. Allah granted it. Harun stood beside Musa before Pharaoh and led the people while Musa was away on the mountain.',
+  sig:'Shows the value of family and teamwork in carrying the message. The Prophet ﷺ told ‘Ali, “You are to me as Harun was to Musa.”',refs:'Taha 20:29–36 · Al-Qasas 28:34–35'},
+ dhulkifl:{ar:'ذُو ٱلْكِفْل',en:'Dhul-Kifl',tag:'Among the patient',era:'Uncertain',sent:'Not stated in the Quran',
+  story:'The Quran names him twice among the patient and the best of people, but gives no story. Scholars differ on who he was. Some identify him with Ezekiel (Hizqil), and a minority hold he was a righteous man rather than a prophet.',
+  sig:'A reminder that Allah honored many good servants whose full stories we weren’t told.',refs:'Al-Anbiya 21:85–86 · Sad 38:48'},
+ dawud:{ar:'دَاوُود',en:'Dawud (David)',tag:'Prophet and king',era:'Around 1000 BCE',sent:'The Children of Israel',
+  story:'As a young soldier he killed the giant Jalut (Goliath). Allah gave him kingship and wisdom. The mountains and birds glorified Allah along with him, iron became soft in his hands to make armor, and he was given the Zabur (Psalms).',
+  sig:'Received the Zabur. The Prophet ﷺ said the most beloved fasting to Allah is the fast of Dawud (fasting every other day), and the most beloved prayer is his night prayer.',refs:'Al-Baqarah 2:251 · Saba 34:10–11 · Sad 38:17–26'},
+ sulayman:{ar:'سُلَيْمَان',en:'Sulayman (Solomon)',tag:'Son of Dawud',era:'Around 970–930 BCE',sent:'The Children of Israel',
+  story:'Allah gave him a kingdom like no one after him: command of the wind and the jinn, and understanding of the speech of birds and ants. Through the hoopoe he learned of the Queen of Sheba, who later submitted to Allah with him.',
+  sig:'Shows that great power and wealth can be used in gratitude and service to Allah. Surah An-Naml (27) tells much of his story.',refs:'An-Naml 27:15–44 · Saba 34:12–14 · Sad 38:30–40'},
+ ilyas:{ar:'إِلْيَاس',en:'Ilyas (Elijah)',tag:'Called people back from idols',era:'Around 9th century BCE',sent:'The Children of Israel, who had begun worshipping the idol Ba‘l',
+  story:'He asked his people, “Do you call on Ba‘l and abandon the best of creators, Allah, your Lord and the Lord of your forefathers?” Most rejected him.',
+  sig:'Stood firm against idol worship spreading among believers.',refs:'Al-An‘am 6:85 · As-Saffat 37:123–132'},
+ alyasa:{ar:'ٱلْيَسَع',en:'Al-Yasa‘ (Elisha)',tag:'Among the best',era:'Around 9th century BCE',sent:'The Children of Israel',
+  story:'The Quran names him among those favored above the worlds and among the best of people, without telling his story. Tradition says he followed and succeeded Ilyas.',
+  sig:'Part of the chain that kept the message alive among Bani Isra’il.',refs:'Al-An‘am 6:86 · Sad 38:48'},
+ yunus:{ar:'يُونُس',en:'Yunus (Jonah)',tag:'Companion of the whale',era:'Around 8th century BCE',sent:'The people of Nineveh (in today’s Iraq)',
+  story:'He left his people in frustration before Allah permitted him to. At sea he was cast overboard and swallowed by a great fish. In the darkness he called out: “There is no god but You, glory be to You, I was among the wrongdoers.” Allah saved him, and when he returned, his whole people had believed.',
+  sig:'His du‘a is one Muslims still make in hardship. His people are the only nation in the Quran that believed as a whole before punishment came.',refs:'Al-Anbiya 21:87–88 · As-Saffat 37:139–148 · Yunus 10:98'},
+ zakariyya:{ar:'زَكَرِيَّا',en:'Zakariyya (Zechariah)',tag:'Guardian of Maryam',era:'1st century BCE',sent:'The Children of Israel',
+  story:'He took care of Maryam in the temple and found fresh provision with her that came from Allah. Moved by this, he prayed quietly in his old age for a child, though his wife was barren. Allah gave him Yahya.',
+  sig:'Shows that no du‘a is too late or too hard for Allah to answer.',refs:'Al ‘Imran 3:37–41 · Maryam 19:2–11'},
+ yahya:{ar:'يَحْيَىٰ',en:'Yahya (John)',tag:'Son of Zakariyya',era:'1st century CE',sent:'The Children of Israel',
+  story:'Allah gave him wisdom as a child, along with tenderness, purity and devotion. He was kind to his parents and confirmed the coming of Isa, the Word from Allah.',
+  sig:'Allah sent peace on him the day he was born, the day he dies and the day he is raised. A name no one had been given before him.',refs:'Al ‘Imran 3:39 · Maryam 19:7, 19:12–15'},
+ isa:{ar:'عِيسَىٰ',en:'Isa (Jesus)',tag:'Son of Maryam',era:'1st century CE',sent:'The Children of Israel',uz:1,
+  story:'Born to Maryam without a father, by Allah’s command “Be.” He spoke as a baby in the cradle to defend his mother. By Allah’s permission he healed the blind and the leper and brought the dead to life. He received the Injil. Islam teaches he was not killed or crucified, but Allah raised him up to Himself, and he will return before the Last Day.',
+  sig:'One of the Ulul-‘Azm. Muslims honor him as a great messenger and servant of Allah, not as His son. Surah Maryam (19) is named after his mother, the only woman named in the Quran.',refs:'Al ‘Imran 3:45–59 · Maryam 19:16–36 · An-Nisa 4:157–158 · Al-Ma’idah 5:110–118'},
+ muhammad:{ar:'مُحَمَّد',en:'Muhammad ﷺ',tag:'Seal of the prophets',era:'570–632 CE',sent:'All of humanity',uz:1,
+  story:'Born in Makkah, an orphan from the tribe of Quraysh, known as al-Amin (the trustworthy). At 40 the angel Jibril brought him the first verses of the Quran in the cave of Hira. He called people to Allah for 13 years in Makkah, migrated to Madinah, and before he died the Arabian Peninsula had accepted Islam.',
+  sig:'The final messenger. No prophet comes after him. He received the Quran, which Allah has protected, and was sent as a mercy to all the worlds. He is a descendant of Ibrahim through Ismail, answering Ibrahim’s du‘a at the Ka‘bah.',refs:'Al-Ahzab 33:40 · Saba 34:28 · Al-Anbiya 21:107 · Al-Baqarah 2:129'}
+};
+// tree: [key or {gap}, trad?, children]
+const PTREE=['adam',0,[
+  [{gap:'many generations'},1,[
+    ['idris',1,[
+      [{gap:'generations'},1,[
+        ['nuh',1,[
+          ['hud',1,[]],
+          ['salih',1,[]],
+          [{gap:'generations, through Nuh’s son Sam'},1,[
+            ['ibrahim',0,[
+              ['lut',0,[]],
+              ['ismail',0,[
+                [{gap:'about 2,500 years, through the Arabs of Makkah and the tribe of Quraysh'},1,[
+                  ['muhammad',0,[]]
+                ]]
+              ]],
+              ['ishaq',0,[
+                ['yaqub',0,[
+                  ['yusuf',0,[]],
+                  [{gap:'the 12 tribes of Bani Isra’il'},0,[
+                    ['musa',0,[]],
+                    ['harun',0,[]],
+                    ['dawud',0,[['sulayman',0,[]]]],
+                    ['ilyas',1,[]],
+                    ['alyasa',1,[]],
+                    ['yunus',1,[]],
+                    ['dhulkifl',1,[]],
+                    ['zakariyya',1,[['yahya',0,[]]]],
+                    [{gap:'Maryam, from the family of ‘Imran'},0,[['isa',0,[]]]]
+                  ]]
+                ]],
+                ['ayyub',1,[],'through Esau, by tradition']
+              ]],
+              ['shuayb',1,[],'through Madyan, by tradition']
+            ]]
+          ]]
+        ]]
+      ]]
+    ]]
+  ]]
+]];
+const TIMELINE=[
+ ['The beginning','First people on earth',['adam','idris']],
+ ['Ancient times','No reliable dates',['nuh','hud','salih']],
+ ['c. 2000–1700 BCE','Age of Ibrahim’s family',['ibrahim','lut','ismail','ishaq','yaqub','yusuf']],
+ ['Dates unknown','Placed by tradition',['ayyub','shuayb','dhulkifl']],
+ ['c. 1300–1200 BCE','Exodus from Egypt',['musa','harun']],
+ ['c. 1000–930 BCE','Kingdom of Israel',['dawud','sulayman']],
+ ['c. 900–750 BCE','Prophets of Israel',['ilyas','alyasa','yunus']],
+ ['1st century BCE–CE','Family of ‘Imran',['zakariyya','yahya','isa']],
+ ['570–632 CE','The final message',['muhammad']]
+];
+
+/* ================= ICONS ================= */
+const ICONS={
+ book:'<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
+ map:'<path d="M1 6v16l7-4 8 4 7-4V2l-7 4-8-4-7 4z"/><path d="M8 2v16M16 6v16"/>',
+ headphones:'<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>',
+ layers:'<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/>',
+ compass:'<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>',
+ chev:'<path d="m9 18 6-6-6-6"/>', chevL:'<path d="m15 18-6-6 6-6"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ play:'<path d="M7 4.5v15l12-7.5z"/>',
+ ext:'<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6M10 14 21 3"/>',
+ star:'<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
+ clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+ mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+ info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>'
+};
+const ICON=(n,cls)=>`<svg class="ico${n==='play'?' fill':''}${cls?' '+cls:''}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const plain=s=>String(s).replace(/<[^>]+>/g,'');
+
+/* ================= NAVIGATION ================= */
+const NAV=[
+ {id:'today',label:'Today',icon:'book',views:['today']},
+ {id:'plan',label:'Plan',icon:'map',views:['plan']},
+ {id:'listen',label:'Listen',icon:'headphones',views:['listen']},
+ {id:'flashcards',label:'Practice',icon:'layers',views:['flashcards','sounds']},
+ {id:'prophets',label:'Learn',icon:'compass',views:['prophets','guide']}
+];
+const VIEWS=['today','plan','listen','flashcards','sounds','prophets','guide'];
+const TITLES={today:'Today',plan:'The plan',listen:'How to listen',flashcards:'Flashcards',sounds:'Hard sounds',prophets:'The prophets',guide:'How it works'};
+const navHTML=NAV.map(n=>`<button class="navlink" type="button" data-go="${n.id}" data-nav="${n.id}">${ICON(n.icon)}<span>${n.label}</span></button>`).join('');
+$('#tabbar').innerHTML=navHTML; $('#railLinks').innerHTML=navHTML;
+$('#skip').onclick=()=>$('#main').focus();
+
+let viewDay=null, stickDay=null, planPhase=null, deck='sofar', hlSound=null, curView='today';
+function route(){
+  let h=(location.hash||'').slice(1)||'today';
+  const m=h.match(/^day-(\d+)$/);
+  if(m){viewDay=Math.min(DAYS.length,Math.max(1,+m[1]));h='today';} else if(h==='today') viewDay=null;
+  if(!VIEWS.includes(h)){h='today';viewDay=null;}
+  curView=h; stickDay=null;
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='view-'+h));
+  const group=NAV.find(n=>n.views.includes(h)).id;
+  document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav===group)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.title=(h==='today'&&viewDay?'Day '+viewDay:TITLES[h])+' · Quran Reading Path';
+  renderView(h);
+  window.scrollTo(0,0);
+}
+function renderView(h){
+  ({today:renderToday,plan:renderPlan,listen:renderListen,flashcards:renderFlash,sounds:renderSounds,prophets:renderProphets,guide:renderGuide})[h]();
+}
+window.addEventListener('hashchange',route);
+// in-page navigation: buttons carry data-go with the destination
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-go]'); if(!b) return;
+  const h=b.dataset.go; closePanel(true);
+  if(location.hash==='#'+h) route(); else location.hash=h;
+});
+function go(view,arg){
+  closePanel(true);
+  if(view==='day'){location.hash='day-'+arg;return;}
+  if(view==='flashcards'){deck=arg||'sofar';cur=null;}
+  if(view==='sounds'){hlSound=arg||null;}
+  if(location.hash==='#'+view) route(); else location.hash=view;
+}
+function segNav(items,label){
+  return `<nav class="seg" aria-label="${label}">${items.map(([id,t])=>`<button type="button" data-go="${id}"${curView===id?' aria-current="page"':''}>${t}</button>`).join('')}</nav>`;
+}
+
+/* ================= TODAY ================= */
+function focusHTML(f){
+  if(isAr(f)) return arBlock(f);
+  const m={'✓':['check','Review and check-in'],'★':['star','Checkpoint'],'⏱':['clock','Timed practice'],'●':['mic','Record yourself']}[f];
+  if(m) return ICON(m[0])+`<span class="cap">${m[1]}</span>`;
+  return `<span>${esc(f)}</span>`;
+}
+function renderToday(){
+  const nx=nextDay(), g=viewDay||stickDay||nx, d=DAYS[g-1], ph=PHASES[d.pi], w=ph.weeks[d.wi];
+  stickDay=g; // stay on this day after its last task is ticked, until the person moves on
+  const dc=dayCount(d), n=d.all.length, done=dayDone(d), firstOpen=d.all.findIndex(t=>!S.done[t.id]);
+  const v=$('#view-today');
+  let top='';
+  if(g!==nx&&!dayDone(d)) top=`<div class="banner"><span>You’re looking at Day ${g}. Your next lesson is Day ${nx}.</span><button class="btn quiet" type="button" data-go="today">Go to Day ${nx}</button></div>`;
+  else if(g===1&&!dc) top=`<div class="banner"><span>Assalamu alaikum. Tap any task to see how to do it and what to listen to.</span></div>`;
+  v.innerHTML=`${top}
+  <section class="card lesson" aria-labelledby="dayTitle">
+    <div class="pager">
+      <button class="iconbtn" type="button" id="prevDay" ${g<=1?'disabled':''} aria-label="${g>1?'Previous day, Day '+(g-1):'No previous day'}">${ICON('chevL')}</button>
+      <p class="where">Week ${w.num}, <b>day ${g}</b> of ${DAYS.length}</p>
+      <button class="iconbtn" type="button" id="nextDayB" ${g>=DAYS.length?'disabled':''} aria-label="${g<DAYS.length?'Next day, Day '+(g+1):'No next day'}">${ICON('chev')}</button>
+    </div>
+    <h1 id="dayTitle">${arw(d.t)}</h1>
+    <p class="phase">Phase ${d.pi+1}: ${esc(ph.name)}</p>
+    <div class="mushaf">${focusHTML(d.f)}</div>
+    <div class="dprog"><span>${dc} of ${n} done</span><div class="bar" role="progressbar" aria-label="Tasks done today" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${dc}"><i style="width:${dc/n*100}%"></i></div><span>About 25 min</span></div>
+    ${done
+      ?`<div class="daydone"><span><b>Day ${g} complete.</b> Barak Allahu feek.</span>${nx!==g&&!dayDone(DAYS[nx-1])?`<button class="btn primary" type="button" data-go="today">Next lesson: Day ${nx}</button>`:''}</div>`
+      :`<button class="btn primary block" type="button" id="startBtn">${dc?'Continue with task '+(firstOpen+1):'Start today’s lesson'}</button>`}
+  </section>
+  <ol class="tasks" id="tasks" aria-label="Tasks for day ${g}"></ol>
+  <div class="after"><button class="btn quiet" type="button" id="markAll">${done?'Unmark all tasks':'Mark the whole day done'}</button></div>
+  <details class="card adab" ${g===1?'open':''}><summary>Before you begin each session ${ICON('chev')}</summary>
+    <div class="adabs">
+      <div><b>Purify and intend</b><br>Make wudu if you can, and intend to learn Allah’s words for His sake. Most scholars require wudu to touch a printed Mushaf.</div>
+      <div><b>Seek refuge</b><span class="say">${arBlock('أَعُوذُ بِٱللَّهِ مِنَ ٱلشَّيْطَٰنِ ٱلرَّجِيمِ')}</span>A‘oodhu billaahi minash-shaytaanir-rajeem</div>
+      <div><b>Begin with His name</b><span class="say">${arBlock('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ')}</span>Bismillaahir-rahmaanir-raheem</div>
+      <div><b>Ask for knowledge</b><span class="say">${arBlock('رَّبِّ زِدْنِى عِلْمًا')}</span>“My Lord, increase me in knowledge.” (Taha 20:114)</div>
+    </div></details>`;
+  const list=$('#tasks');
+  d.all.forEach((t,i)=>{
+    const ty=TYPES[t.k], isDone=!!S.done[t.id], hasAudio=ty.links(t).some(l=>l.kind==='audio');
+    const li=document.createElement('li'); li.className='task'+(isDone?' done':'');
+    li.innerHTML=`<label class="chk"><input type="checkbox" ${isDone?'checked':''} aria-label="Done: ${esc(t.t)}"></label>
+      <button class="open" type="button"><span class="tt"><span class="kind k-${t.k}">${ty.label}</span><span class="txt">${arw(t.t)}</span></span>
+      <span class="end">${hasAudio?`<span class="aud">${ICON('play')}<span class="sr">Has audio.</span></span>`:''}${ICON('chev')}</span></button>`;
+    li.querySelector('input').onchange=e=>{setDone(t.id,e.target.checked);};
+    li.querySelector('.open').onclick=()=>openTask(d,i);
+    list.appendChild(li);
+  });
+  const sb=$('#startBtn'); if(sb) sb.onclick=()=>openTask(d,firstOpen<0?0:firstOpen);
+  $('#markAll').onclick=()=>{
+    const before={...S.done}; const all=dayDone(d);
+    d.all.forEach(t=>{if(all)delete S.done[t.id];else S.done[t.id]=1;}); save(); renderAll(true);
+    toast(all?'Tasks unmarked':`Day ${g} marked done`,()=>{S.done=before;save();renderAll(true);});
+  };
+  $('#prevDay').onclick=()=>go('day',g-1);
+  $('#nextDayB').onclick=()=>go('day',g+1);
+}
+function setDone(id,on){if(on)S.done[id]=1;else delete S.done[id];save();renderAll(true);}
+
+/* ================= SIDE PANEL ================= */
+let pState=null, lastFocus=null;
+function showPanel({kind,kindCls,title,sub,body,foot}){
+  $('#pKind').textContent=kind; $('#pKind').className='kind '+(kindCls||'');
+  $('#pTitle').innerHTML=title; $('#pSub').textContent=sub||'';
+  $('#pBody').innerHTML=body; $('#pFoot').hidden=!foot;
+  if(!$('#panel').classList.contains('on')){
+    lastFocus=document.activeElement;
+    $('#panel').classList.add('on'); $('#scrim').classList.add('on');
+    document.body.style.overflow='hidden';
+  }
+  $('#pBody').scrollTop=0;
+  setTimeout(()=>$('#pClose').focus(),30);
+}
+function closePanel(silent){
+  if(!$('#panel').classList.contains('on')) return;
+  pState=null; $('#panel').classList.remove('on'); $('#scrim').classList.remove('on');
+  document.body.style.overflow='';
+  if(!silent&&lastFocus&&document.body.contains(lastFocus)) lastFocus.focus();
+}
+$('#pClose').onclick=()=>closePanel(); $('#scrim').onclick=()=>closePanel();
+document.addEventListener('keydown',e=>{
+  if(!$('#panel').classList.contains('on')) return;
+  if(e.key==='Escape'){closePanel();return;}
+  if(e.key==='Tab'){ // keep focus inside the panel
+    const f=[...$('#panel').querySelectorAll('a[href],button:not([disabled]),input,[tabindex="0"]')].filter(x=>x.offsetParent!==null);
+    if(!f.length) return; const a=f[0], z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus();}
+    else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus();}
+  }
+});
+function linkHTML(l,j){
+  if(l.kind==='in') return `<button class="lnk" type="button" data-j="${j}"><span class="ic">${ICON('chev')}</span><span><b>${esc(l.label)}</b><small>On this page</small></span><span class="go">${ICON('chev')}</span></button>`;
+  return `<a class="lnk ${l.kind}" href="${l.url}" target="_blank" rel="noopener"><span class="ic">${ICON(l.kind==='audio'?'play':'ext')}</span><span><b>${esc(l.label)}</b><small>${esc(l.sub||'')}</small></span><span class="go">${ICON('ext')}<span class="sr">Opens in a new tab</span></span></a>`;
+}
+function openTask(d,i){
+  pState={type:'task',d,i}; const t=d.all[i], ty=TYPES[t.k], links=ty.links(t);
+  let body='';
+  if(t.note) body+=`<h3>What to know</h3><div class="note">${arw(t.note)}</div>`;
+  if(d.add&&t.k==='listen') body+=`<h3>Today’s letters</h3><div class="note" style="font-size:42px;text-align:center;color:var(--accent)">${arBlock(d.add)}</div>`;
+  body+=`<h3>How to do it</h3><ol>${ty.steps.map(s=>`<li>${arw(s)}</li>`).join('')}</ol>`;
+  if(links.length){
+    body+=`<h3>${links.some(l=>l.kind==='audio')?'Listen and open':'Open'}</h3><div class="links">${links.map(linkHTML).join('')}</div>`;
+    if(links.some(l=>l.kind==='audio')) body+=`<p class="muted" style="font-size:15px;margin-top:8px">Audio opens in a new tab or app. Keep this page open beside it.</p>`;
+  }
+  if(ty.tip) body+=`<h3>Teacher’s note</h3><div class="tip">${arw(ty.tip)}</div>`;
+  showPanel({kind:ty.label,kindCls:'k-'+t.k,title:arw(t.t),sub:`Day ${d.g}, task ${i+1} of ${d.all.length}`,body,foot:true});
+  $('#pBody').querySelectorAll('button.lnk').forEach(b=>{const l=links[+b.dataset.j];b.onclick=()=>go(l.view,l.arg);});
+  updPanelFoot();
+}
+function updPanelFoot(){
+  if(!pState||pState.type!=='task') return; const t=pState.d.all[pState.i];
+  const on=!!S.done[t.id];
+  $('#pDone').innerHTML=on?`${ICON('check')} Done`:'Mark as done';
+  $('#pDone').setAttribute('aria-pressed',on);
+  $('#pDone').className='btn'+(on?'':' primary');
+  $('#pNext').textContent=pState.i<pState.d.all.length-1?'Next task':'Close';
+}
+$('#pDone').onclick=()=>{const {d,i}=pState,t=d.all[i];setDone(t.id,!S.done[t.id]);updPanelFoot();if(S.done[t.id]&&dayDone(d))toast(`Day ${d.g} complete. Barak Allahu feek.`);};
+$('#pNext').onclick=()=>{if(pState.i<pState.d.all.length-1)openTask(pState.d,pState.i+1);else closePanel();};
+
+/* ================= PLAN ================= */
+function renderPlan(){
+  const nx=nextDay();
+  if(planPhase===null) planPhase=DAYS[nx-1].pi;
+  const ph=PHASES[planPhase];
+  $('#view-plan').innerHTML=`<div class="head"><h1>The plan</h1><p>Five phases over 16 weeks. Pick a phase, then tap a day to open it. Your next lesson is marked in gold.</p></div>
+  <div class="phases" role="group" aria-label="Phases">${PHASES.map((p,i)=>{const tot=p.days.reduce((a,d)=>a+d.all.length,0),dn=p.days.reduce((a,d)=>a+dayCount(d),0);
+    return `<button class="ph" type="button" data-p="${i}" aria-pressed="${i===planPhase}"><small>Phase ${i+1}, ${esc(p.span.replace('Weeks','weeks'))}</small><b>${esc(p.name)}</b><span class="bar"><i style="width:${dn/tot*100}%"></i></span></button>`;}).join('')}</div>
+  <div class="card pinfo"><h2>Phase ${planPhase+1}: ${esc(ph.name)}</h2><p>${esc(ph.goal)}</p><div class="ready"><b>Ready to move on when</b> ${esc(ph.ready.charAt(0).toLowerCase()+ph.ready.slice(1))}</div></div>
+  ${ph.weeks.map(w=>`<section class="card week" aria-label="Week ${w.num}"><div class="weekh"><div><h3>Week ${w.num}: ${esc(w.t)}</h3><p>${esc(w.sub)}</p></div><span class="cnt">${w.days.filter(dayDone).length} of 7 days</span></div>
+    ${w.days.map(d=>`<button type="button" class="drow${dayDone(d)?' isdone':''}${d.g===nx?' next':''}" data-go="day-${d.g}"><span class="dn">Day ${d.g}</span><span class="dt">${arw(d.t)}${d.g===nx?'<span class="pill">Next</span>':''}</span><span class="st">${dayDone(d)?'Done':dayCount(d)+' of '+d.all.length}</span><span class="go">${ICON('chev')}</span></button>`).join('')}</section>`).join('')}`;
+  $('#view-plan').querySelectorAll('.ph').forEach(b=>b.onclick=()=>{planPhase=+b.dataset.p;renderPlan();});
+}
+
+/* ================= LISTEN ================= */
+function A2(label,url,sub){return linkHTML({label,url,sub,kind:'audio'});}
+function renderListen(){
+  const ss=[1,114,113,112,111,110,109,108,107,106,105,104,103,78];
+  $('#view-listen').innerHTML=`<div class="head"><h1>How to listen</h1><p>Every task marked with a play icon links to the right recording. Here’s everything in one place.</p></div>
+  <div class="card why">${ICON('info')}<p>This page can’t play sound from other websites, so each play button opens a trusted player in a new tab. Keep this plan open beside it. On your phone, the Qaida app is the easiest.</p></div>
+  <div class="hub">
+    <div class="card"><p class="lead">Weeks 1–11, letters to phrases</p><h3>Noorani Qaida app</h3><p class="d">Tap any letter, vowel or word to hear it read correctly.</p>
+      <ol><li>Install it below.</li><li>Open the lesson your task names, like Lesson 1 for the alphabet.</li><li>Tap a letter, then pause and say it out loud.</li></ol>
+      <div class="links">${A2('iPhone: Noorani Qaida',L_APP_IOS,'Free, no ads, works offline')}${A2('Android: Noorani Qaida apps',L_APP_AND,'Pick one with audio on every letter')}</div></div>
+    <div class="card"><p class="lead">Weeks 9–16, surahs</p><h3>Quran.com</h3><p class="d">Free Mushaf with audio for every ayah.</p>
+      <ol><li>Open a surah below and tap Play.</li><li>Tap the reciter name and pick Mahmoud Khalil Al-Husary. He’s slow and clear.</li><li>Use repeat to loop one ayah while you practice.</li></ol>
+      <div class="links">${A2('Al-Husary with children',L_HUSARY_KIDS,'He recites, children repeat after him')}</div></div>
+    <div class="card wide"><p class="lead">All 114 surahs</p><h3>Your Quran reader with right-to-left sounds</h3><p class="d">Every ayah with the sounds under each Arabic word, plus the English meaning.</p>
+      <div class="links">${linkHTML({label:'Open the reader',url:'reader.html',sub:'Practice mode hides the sounds until you tap',kind:'web'})}</div></div>
+    <div class="card wide"><p class="lead">In the order you’ll learn them</p><h3>Your surahs on Quran.com</h3>
+      <div class="surahs">${ss.map(s=>`<a href="${QURAN(s)}" target="_blank" rel="noopener"><span>${s}. ${SURAH[s][0]}</span>${arBlock(SURAH[s][1])}</a>`).join('')}</div></div>
+    <div class="card"><p class="lead">Any week, for the hard sounds</p><h3>Video lessons</h3><p class="d">Seeing a teacher’s mouth helps. These searches match the Qaida order.</p>
+      <div class="links">${[['The alphabet (Lesson 1)','Noorani Qaida lesson 1 for beginners'],['Joined letters (Lesson 2)','Noorani Qaida lesson 2 joined letters'],['Vowels: fatha, kasra, damma','Noorani Qaida harakat lesson'],['Where each letter is made','makharij al huruf for beginners']].map(x=>A2(x[0],YT(x[1]),'YouTube')).join('')}</div></div>
+    <div class="card"><p class="lead">Week 6 onward, to check yourself</p><h3>Tarteel</h3><p class="d">Recite into your phone and it follows along, flagging missed or wrong words. It doesn’t check pronunciation or tajweed yet, so use it alongside a teacher.</p>
+      <div class="links">${A2('tarteel.ai',L_TARTEEL,'iPhone and Android')}</div></div>
+  </div>`;
+}
+
+/* ================= FLASHCARDS ================= */
+let cur=null, flipped=false;
+const box=ch=>S.boxes[ch]||1;
+function known(){const d=DAYS[nextDay()-1];return d.known.length?d.known:['ا'];}
+function deckList(){
+  if(deck==='all') return LETTERS;
+  if(deck==='look') return LETTERS.filter(l=>LOOK.includes(l[0]));
+  if(deck==='weak') return LETTERS.filter(l=>box(l[0])===1&&known().includes(l[0]));
+  return LETTERS.filter(l=>known().includes(l[0]));
+}
+function pick(){
+  const list=deckList(); if(!list.length){cur=null;return;}
+  const pool=[]; list.forEach(l=>{for(let i=0;i<[0,6,3,1][box(l[0])];i++)pool.push(l);});
+  let n,guard=0; do{n=pool[Math.floor(Math.random()*pool.length)];guard++;}while(list.length>1&&cur&&n[0]===cur[0]&&guard<20);
+  cur=n; flipped=false;
+}
+function renderFlash(){
+  const kn=known();
+  $('#view-flashcards').innerHTML=`${segNav([['flashcards','Flashcards'],['sounds','Hard sounds']],'Practice')}
+  <div class="head"><h1>Letter flashcards</h1><p>Say the name and sound out loud, then tap the card to check.</p></div>
+  <div class="decks" role="group" aria-label="Deck">${[['sofar',`Letters so far (${kn.length})`],['look','Look-alikes'],['weak','Still learning'],['all','All 29']].map(x=>`<button type="button" data-d="${x[0]}" aria-pressed="${deck===x[0]}">${x[1]}</button>`).join('')}</div>
+  <div class="fc"><div><div class="card fcard" id="fcard" role="button" tabindex="0" aria-label="Flashcard. Tap to flip."></div>
+    <div class="fcbtns"><button class="btn again" id="fcAgain" type="button">Again</button><button class="btn primary" id="fcGood" type="button">Got it</button></div></div>
+  <div><h2 class="sec" style="margin-top:14px">Your progress</h2><div class="boxes"><div><b id="b1"></b><span>Learning</span></div><div><b id="b2"></b><span>Getting there</span></div><div><b id="b3"></b><span>Known</span></div></div>
+    <div class="card pad"><div class="grid29" id="grid29"></div><p class="muted" style="font-size:14.5px;margin-top:10px">“Again” brings a card back soon, and “Got it” shows it less often. Faded letters come later in the plan. Gold means getting there, green means known. The Phase 1 goal is all green.</p></div></div></div>`;
+  const flip=()=>{if(!cur)return;flipped=!flipped;drawCard();};
+  $('#fcard').onclick=flip; $('#fcard').onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip();}};
+  $('#fcAgain').onclick=()=>{S.boxes[cur[0]]=1;save();pick();drawCard();};
+  $('#fcGood').onclick=()=>{S.boxes[cur[0]]=Math.min(3,box(cur[0])+1);save();pick();drawCard();};
+  $('#view-flashcards').querySelectorAll('.decks button').forEach(b=>b.onclick=()=>{deck=b.dataset.d;cur=null;renderFlash();});
+  if(!cur||!deckList().some(l=>l[0]===cur[0])) pick();
+  drawCard();
+}
+function drawCard(){
+  const c=$('#fcard');
+  if(!cur){c.innerHTML='<div class="name">All clear</div><p class="muted">Nothing in this deck needs work right now. Try “All 29”.</p>';$('#fcAgain').disabled=$('#fcGood').disabled=true;}
+  else{c.innerHTML=flipped?`<div class="big" style="font-size:84px">${arBlock(cur[0])}</div><div class="name">${esc(cur[1])}</div><div class="snd">${esc(cur[2])}</div><p class="muted">${esc(cur[3])}</p>`
+    :`<div class="big ar">${cur[0]}</div><p class="muted">Say its name and sound, then tap to check</p>`;
+    $('#fcAgain').disabled=$('#fcGood').disabled=!flipped;}
+  const c3=[0,0,0,0],kn=known(); LETTERS.forEach(l=>{if(kn.includes(l[0]))c3[box(l[0])]++;});
+  $('#b1').textContent=c3[1];$('#b2').textContent=c3[2];$('#b3').textContent=c3[3];
+  $('#grid29').innerHTML=LETTERS.map(l=>`<span class="${kn.includes(l[0])?'in ':''}b${box(l[0])}" title="${esc(l[1])}">${l[0]}</span>`).join('');
+}
+
+/* ================= SOUNDS ================= */
+function renderSounds(){
+  $('#view-sounds').innerHTML=`${segNav([['flashcards','Flashcards'],['sounds','Hard sounds']],'Practice')}
+  <div class="head"><h1>The hard sounds</h1><p>These letters have no English match. Listen to each one many times before you try it, and come back whenever a letter feels off.</p></div>
+  <div class="sounds">${SOUNDS.map(s=>`<article class="card snd${hlSound===s[0]?' hl':''}" id="snd-${s[0]}">
+    <div class="L">${arBlock(s[0])}<small>${esc(s[1])}</small></div>
+    <h3>${esc(s[2])}</h3><p>${esc(s[3])}</p>
+    <div class="row2"><span>Often confused with ${arw(s[4])}</span><a href="${YT('how to pronounce arabic letter '+s[1]+' makharij')}" target="_blank" rel="noopener">Watch a video<span class="sr"> (opens in a new tab)</span></a></div></article>`).join('')}</div>
+  <div class="tip" style="margin-top:14px"><b>Trick for heavy letters:</b> put your hand on your chin and say س, then ص. On ص your jaw drops and your lips round. Heavy letters also darken the vowel after them, so صَ sounds closer to “saw” than “sa”. ع and ض can take months. Keep going with the plan, and your mouth will catch up with your ear.</div>`;
+  if(hlSound){const r=document.getElementById('snd-'+hlSound);if(r)setTimeout(()=>r.scrollIntoView({block:'center'}),40);}
+}
+
+/* ================= GUIDE ================= */
+function renderGuide(){
+  $('#view-guide').innerHTML=`${segNav([['prophets','Prophets'],['guide','How it works']],'Learn')}
+  <div class="head"><h1>How this plan works</h1><p>Every lesson follows the same rhythm. It combines how the Quran has always been taught (by ear, with a teacher’s correction) with what memory research says works.</p></div>
+  <div class="card steps4">
+    <div><span class="min">5 min</span><h3>Listen</h3><span class="say">${arBlock('سَمَاع')}</span><p>Hear it from a reciter before you say it.</p></div>
+    <div><span class="min">10 min</span><h3>Imitate</h3><span class="say">${arBlock('تَلْقِين')}</span><p>Pause and repeat out loud, line by line.</p></div>
+    <div><span class="min">5 min</span><h3>Recall</h3><span class="say">${arBlock('تَذَكُّر')}</span><p>Flashcards, or reading without audio.</p></div>
+    <div><span class="min">3–5 min</span><h3>Review</h3><span class="say">${arBlock('مُرَاجَعَة')}</span><p>Yesterday’s lesson every day, a teacher every week.</p></div>
+  </div>
+  <h2 class="sec">What the research says</h2>
+  <div class="princ">${PRINCIPLES.map(p=>`<div class="card"><h3>${esc(p[0])}</h3><p>${esc(p[1])}</p><p class="how"><b>In your plan:</b> ${esc(p[2])} <a href="${p[3]}" target="_blank" rel="noopener">Source</a></p></div>`).join('')}</div>
+  <div class="tip" style="margin-top:14px"><b>How long it really takes:</b> adults usually finish the Noorani Qaida in 6–10 weeks of daily practice, and most read short surahs within 3–4 months. Going slower is fine. Allah rewards the struggle, and accuracy matters more than speed.</div>
+  <h2 class="sec">Sources</h2>
+  <ul class="sources">${[['Challenges adults face learning Noorani Qaida','https://www.quransheikh.com/challenges-adults-face-in-learning-noorani-qaida/'],['How long Noorani Qaida takes','https://www.quransheikh.com/how-long-does-it-take-to-learn-noorani-qaida/'],['How long it takes to learn the Quran online (Ijaazah)','https://ijaazah.com/learn-quran-online-how-long-does-it-take/'],['The talaqqi method and recitation (journal article)','https://jurnal.uisu.ac.id/index.php/tsh/article/download/14256/pdf'],['Spaced repetition flashcards for Arabic (Studi Arab, 2025)','https://jurnal.yudharta.ac.id/v2/index.php/studi-arab/article/view/6333'],['Benefits of Noorani Qaida','https://www.quransheikh.com/benefits-of-learning-noorani-qaida/'],['Tarteel: mistake detection','https://tarteel.ai/blog/introducing-mistake-detection/'],['Learn Quran app (125 words)','https://apps.apple.com/us/app/learn-quran/id584350014']].map(s=>`<li><a href="${s[1]}" target="_blank" rel="noopener">${s[0]}</a></li>`).join('')}</ul>`;
+}
+
+/* ================= PROPHETS ================= */
+function pNode(k){
+  const p=PROPHETS[k];
+  return `<button class="pnode${p.uz?' uz':''}" type="button" data-p="${k}"><span class="pa">${arBlock(p.ar)}</span><span class="pn"><b>${esc(p.en)}</b><small>${esc(p.tag)}</small></span></button>`;
+}
+function pTreeHTML(n){
+  // a line of single descendants stays in one branch, stacked downward; the tree only splits where a prophet has several
+  const parts=[]; let node=n, first=true;
+  for(;;){
+    const [k,trad,kids]=node;
+    const self=typeof k==='string'?pNode(k):`<span class="gap">${esc(k.gap)}</span>`;
+    parts.push(`<div class="step${first?'':' sub'}${!first&&trad?' trad':''}">${self}</div>`); first=false;
+    if(kids&&kids.length===1){node=kids[0];continue;}
+    return `<li class="${n[1]?'trad':''}">${parts.join('')}${kids&&kids.length?`<ul>${kids.map(pTreeHTML).join('')}</ul>`:''}</li>`;
+  }
+}
+function renderProphets(){
+  const v=$('#view-prophets');
+  v.innerHTML=`${segNav([['prophets','Prophets'],['guide','How it works']],'Learn')}
+  <div class="head"><h1>The prophets of Islam</h1><p>The Quran names 25 prophets. Each was chosen by Allah and carried the same message: worship Allah alone. Tap any prophet to read who he was, when he lived and why he matters.</p></div>
+  <h2 class="sec" style="margin-top:0">How they connect back to Allah</h2>
+  <div class="card flow">
+    <div><span class="n">1. The source</span><span class="say">${arBlock('ٱللَّه')}</span><h3>Allah chooses</h3><p>“Allah chose Adam, Nuh, the family of Ibrahim and the family of ‘Imran over the worlds” (3:33).</p></div>
+    <div><span class="n">2. The message</span><span class="say">${arBlock('وَحْي')}</span><h3>Revelation</h3><p>Allah sent His words to them, usually through the angel Jibril (2:97, 42:51).</p></div>
+    <div><span class="n">3. The prophets</span><span class="say">${arBlock('مُحَمَّد')}</span><h3>One chain</h3><p>Each confirmed the ones before. The prophets are brothers, and their religion is one (Bukhari).</p></div>
+    <div><span class="n">4. The core</span><span class="say">${arBlock('تَوْحِيد')}</span><h3>Worship Allah alone</h3><p>“There is no god but Me, so worship Me” (21:25).</p></div>
+  </div>
+  <div class="facts">
+    <div class="card"><h3>The books they brought</h3><p>Scriptures to Ibrahim and Musa, the Tawrah to Musa, the Zabur to Dawud, the Injil to Isa, and the Quran to Muhammad ﷺ, the final book, which Allah protects.</p><p class="ref">87:18–19, 4:163, 5:44–48, 15:9</p></div>
+    <div class="card"><h3>The five of firm resolve</h3><p>Nuh, Ibrahim, Musa, Isa and Muhammad ﷺ are the Ulul-‘Azm, the greatest messengers. They have a gold border in the tree.</p><p class="ref">46:35, 33:7, 42:13</p></div>
+    <div class="card"><h3>Believing in all of them</h3><p>Muslims believe in every prophet without rejecting any, because they all came from the same Lord.</p><p class="ref">2:285, 4:150–152</p></div>
+    <div class="card"><h3>More than the 25</h3><p>Allah told the Prophet ﷺ about some messengers and not others (40:78). A narration in Musnad Ahmad gives 124,000 prophets, though scholars differ on its authenticity.</p><p class="ref">40:78, 4:164</p></div>
+  </div>
+  <h2 class="sec">The family tree</h2>
+  <p class="muted" style="margin-bottom:10px">Almost every prophet descends from Ibrahim. Ismail’s line leads to Muhammad ﷺ, and Ishaq’s line leads to the prophets of Bani Isra’il.</p>
+  <div class="legend"><span><i class="sw"></i>Stated in the Quran or hadith</span><span><i class="sw dash"></i>From tradition or historians</span><span><i class="sw box"></i>Firm resolve</span></div>
+  <div class="card ptree"><ul>${pTreeHTML(PTREE)}</ul></div>
+  <h2 class="sec">Timeline</h2>
+  <p class="muted" style="margin-bottom:10px">The Quran doesn’t give dates. Dates before about 1000 BCE are historians’ rough estimates.</p>
+  <ol class="card tl">${TIMELINE.map(t=>`<li><span class="dot" aria-hidden="true"></span><div><div class="when">${esc(t[0])}</div><div class="what">${esc(t[1])}</div><div class="chips">${t[2].map(k=>`<button type="button" data-p="${k}">${esc(PROPHETS[k].en)}</button>`).join('')}</div></div></li>`).join('')}</ol>
+  <p class="muted" style="font-size:15px;margin-top:12px">Lineage details the Quran doesn’t state, like Idris coming before Nuh, Ayyub descending through Esau, or Shu‘ayb through Madyan, come from Islamic tradition, and scholars don’t all agree on them.</p>`;
+  v.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openProphet(b.dataset.p));
+}
+function openProphet(k){
+  const p=PROPHETS[k]; pState={type:'info'};
+  showPanel({kind:p.uz?'Firm resolve':'Prophet',kindCls:'k-listen',title:esc(p.en),sub:p.tag,foot:false,body:
+   `<div class="note" style="text-align:center;font-size:46px;color:var(--accent)">${arBlock(p.ar)}</div>
+   <h3>At a glance</h3><dl class="dl"><dt>When</dt><dd>${esc(p.era)}</dd><dt>Sent to</dt><dd>${esc(p.sent)}</dd></dl>
+   <h3>Who he was</h3><p style="font-size:16.5px">${esc(p.story)}</p>
+   <h3>Why he matters in Islam</h3><div class="tip">${esc(p.sig)}</div>
+   <h3>Read about him in the Quran</h3><p style="font-size:16px">${esc(p.refs)}</p>
+   <div class="links" style="margin-top:12px">${linkHTML({label:'Watch his story',url:YT('story of prophet '+p.en.split(' (')[0].replace(' ﷺ','')+' in Islam'),sub:'YouTube. Choose a trusted teacher.',kind:'audio'})}</div>`});
+}
+
+/* ================= SETTINGS ================= */
+function openSettings(){
+  pState={type:'settings'};
+  const m=S.tr||'rtl';
+  showPanel({kind:'Settings',kindCls:'',title:'Settings',sub:'',foot:false,body:
+   `<div class="setgroup"><span class="lab" id="trLab">Sounds under the Arabic</span>
+     <div class="seg" role="group" aria-labelledby="trLab" style="margin:0">${[['rtl','Right to left'],['ltr','Left to right'],['off','Hide']].map(x=>`<button type="button" data-t="${x[0]}" aria-pressed="${m===x[0]}">${x[1]}</button>`).join('')}</div>
+     <div class="note" style="margin-top:12px;text-align:center;font-size:28px;color:var(--accent)">${arBlock('بِسْمِ ٱللَّهِ')}</div>
+     <p>Right to left reads the same way as the Arabic above it.</p></div>
+   <div class="setgroup"><span class="lab">How to read the sounds</span>
+     <div class="key"><b>S D T DH H</b><span>Capital letters are heavy sounds (<span class="ar">ص ض ط ظ ح</span>)</span><b>ʿ</b><span>ayn (<span class="ar">ع</span>)</span><b>ʾ</b><span>hamza (<span class="ar">ء</span>)</span><b>aa ee oo</b><span>Long vowels, held for 2 beats</span><b>·</b><span>A syllable break</span></div></div>
+   <div class="setgroup"><span class="lab">Your progress</span>
+     <p style="margin-top:0">${window.SYNC_ON?'Your progress syncs to your Claude account, so it follows you between your phone and computer.':'Your progress is saved in this browser.'}</p>
+     <div id="resetArea" style="margin-top:12px"><button class="btn" type="button" id="resetBtn">Reset all progress…</button></div></div>
+   <div class="setgroup"><span class="lab">Quran reader</span>
+     <div class="links">${linkHTML({label:'Open the reader',url:'reader.html',sub:'All 114 surahs with right-to-left sounds',kind:'web'})}</div></div>`});
+  $('#pBody').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tr=b.dataset.t;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}applyTr();$('#pBody').querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+  $('#resetBtn').onclick=()=>{
+    $('#resetArea').innerHTML=`<p style="margin:0 0 10px;color:var(--ink)">This clears every tick and flashcard box.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" type="button" id="resetYes">Reset progress</button><button class="btn" type="button" id="resetNo">Cancel</button></div>`;
+    $('#resetNo').onclick=openSettings;
+    $('#resetYes').onclick=()=>{const before={done:{...S.done},boxes:{...S.boxes}};S.done={};S.boxes={};save();planPhase=null;closePanel(true);location.hash='today';renderAll();
+      toast('Progress reset',()=>{S.done=before.done;S.boxes=before.boxes;save();renderAll();});};
+  };
+}
+$('#setBtnTop').onclick=openSettings; $('#setBtnRail').onclick=openSettings;
+
+/* ================= TOAST ================= */
+let toastT=null;
+function toast(msg,undo){
+  $('#toastTxt').textContent=msg; const b=$('#toastAct');
+  b.hidden=!undo; b.onclick=()=>{undo();$('#toast').classList.remove('on');};
+  $('#toast').classList.toggle('passive',!undo);
+  $('#toast').classList.add('on'); clearTimeout(toastT);
+  toastT=setTimeout(()=>$('#toast').classList.remove('on'),undo?7000:3500);
+}
+
+/* ================= GLOBAL ================= */
+function renderHeader(){
+  const done=DAYS.filter(dayDone).length, nx=nextDay();
+  $('#ring').style.setProperty('--p',done/DAYS.length*100);
+  $('#topProg').textContent=`Day ${nx} of ${DAYS.length}, ${done} done`;
+  $('#railProg').textContent=`${done} of ${DAYS.length} days done`;
+  $('#railBar').style.width=(done/DAYS.length*100)+'%';
+}
+function renderAll(keepScroll){
+  renderHeader();
+  const y=window.scrollY;
+  if(['today','plan','flashcards'].includes(curView)) renderView(curView);
+  if(keepScroll) window.scrollTo(0,y);
+  if(pState&&pState.type==='task') updPanelFoot();
+}
+function applyTr(){const m=S.tr||'rtl';document.body.classList.toggle('tr-ltr',m==='ltr');document.body.classList.toggle('tr-off',m==='off');}
+applyTr(); renderHeader(); route();
+initSync();
+</script>
+</body>
+</html>
