@@ -2,11 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d2640">
 <title>Quran with Right-to-Left Sounds</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quran">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="pwa.js"></script>
 <style>
 /* Layout idea: a calm night-reading Mushaf like the Memorize app. One column of ayahs; each Arabic word sits above its own sounds, written right to left. Single dark theme by choice. */
 :root{
@@ -21,12 +28,12 @@ html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px}
 button{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.top{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:10px 12px}
+.top{position:sticky;top:0;z-index:20;background:var(--bar);border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left))}
 .round{border:0;background:rgba(255,255,255,.08);border-radius:999px;height:42px;min-width:42px;padding:0 14px;cursor:pointer;font-weight:600;font-size:15px;display:inline-flex;align-items:center;gap:6px}
 .round:hover{background:rgba(255,255,255,.14)}
 .ttl{text-align:center;font-size:20px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ttl small{display:block;font-size:12.5px;color:var(--muted);font-weight:400}
-.wrap{max-width:900px;margin:0 auto}
+.wrap{max-width:900px;margin:0 auto;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .bism{text-align:center;padding:22px 14px;background:var(--band);border-bottom:1px solid var(--line)}
 .ayah{padding:18px 16px 20px;border-bottom:1px solid var(--line);position:relative}
 .ayah:nth-child(odd){background:var(--band2)}
@@ -59,7 +66,7 @@ body.practice.line .lineT.show{filter:none}
 /* sheets */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:40}
 .scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:86%;background:#202a46;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s;z-index:41;display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
+.sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;padding-bottom:env(safe-area-inset-bottom);max-width:560px;max-height:86%;background:#202a46;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s;z-index:41;display:flex;flex-direction:column;box-shadow:0 -10px 40px rgba(0,0,0,.5)}
 .sheet.on{transform:none}
 .sh-head{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
 .sh-head h3{margin:0;font-size:18px}
@@ -86,7 +93,7 @@ body.practice.line .lineT.show{filter:none}
 input[type=range]{width:100%;accent-color:var(--gold)}
 .key{font-size:13.5px;color:var(--muted);line-height:1.7}
 .key b{color:var(--gold)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b3658;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;z-index:60;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b3658;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;z-index:60;pointer-events:none}
 .toast.on{opacity:1}
 @media (max-width:520px){ .ttl{font-size:17px} .round .lbl{display:none} }
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
@@ -115,6 +122,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
     <div class="set"><span class="lab">Practice mode</span><div class="seg" data-k="prac"><button type="button" data-v="off">Off</button><button type="button" data-v="on">Tap to reveal</button></div><p>Hides the sounds. Read the Arabic first, then tap a word to check yourself.</p></div>
     <div class="set"><span class="lab">English meaning</span><div class="seg" data-k="en"><button type="button" data-v="on">Show</button><button type="button" data-v="off">Hide</button></div></div>
     <div class="set"><label for="size">Arabic size</label><input type="range" id="size" min="24" max="54" step="2"></div>
+    <div class="set"><span class="lab">Reading offline</span><p id="offl" style="margin:0"></p></div>
     <div class="set"><span class="lab">How to read the sounds</span><div class="key"><b>CAPS</b> heavy letter (S ص · D ض · T ط · DH ظ · H ح) · <b>ʿ</b> ayn · <b>ʾ</b> hamza · <b>aa ee oo</b> long vowel (2 beats) · <b>·</b> syllable break · a word starting with a lone consonant (like <b>l·laa·hi</b>) joins onto the word before it.</div></div>
   </div>
 </section>
@@ -125,6 +133,7 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 <div class="toast" id="toast"></div>
 
 <script>
+window.QuranApp=window.QuranApp||{inApp:false,pack:()=>'',bringIn:()=>false,saved(){},justMoved:()=>false,savedSurahs:async()=>0}; // the pages still work if pwa.js is missing
 // Rule-based transliteration of Uthmani (Hafs) Arabic into the study-plan key:
 // CAPS = heavy (S D T DH H), ʿ ayn, ʾ hamza, aa/ee/oo long vowels, · syllable breaks.
 const TL = (() => {
@@ -219,11 +228,12 @@ if (typeof module!=='undefined') module.exports=TL;
 
 const SURAHS=[["Al-Fatihah", "The Opening", 7, "الفاتحة"], ["Al-Baqarah", "The Cow", 286, "البقرة"], ["Ali 'Imran", "Family of Imran", 200, "آل عمران"], ["An-Nisa", "The Women", 176, "النساء"], ["Al-Ma'idah", "The Table Spread", 120, "المائدة"], ["Al-An'am", "The Cattle", 165, "الأنعام"], ["Al-A'raf", "The Heights", 206, "الأعراف"], ["Al-Anfal", "The Spoils of War", 75, "الأنفال"], ["At-Tawbah", "The Repentance", 129, "التوبة"], ["Yunus", "Jonah", 109, "يونس"], ["Hud", "Hud", 123, "هود"], ["Yusuf", "Joseph", 111, "يوسف"], ["Ar-Ra'd", "The Thunder", 43, "الرعد"], ["Ibrahim", "Abraham", 52, "إبراهيم"], ["Al-Hijr", "The Rocky Tract", 99, "الحجر"], ["An-Nahl", "The Bee", 128, "النحل"], ["Al-Isra", "The Night Journey", 111, "الإسراء"], ["Al-Kahf", "The Cave", 110, "الكهف"], ["Maryam", "Mary", 98, "مريم"], ["Taha", "Ta-Ha", 135, "طه"], ["Al-Anbiya", "The Prophets", 112, "الأنبياء"], ["Al-Hajj", "The Pilgrimage", 78, "الحج"], ["Al-Mu'minun", "The Believers", 118, "المؤمنون"], ["An-Nur", "The Light", 64, "النور"], ["Al-Furqan", "The Criterion", 77, "الفرقان"], ["Ash-Shu'ara", "The Poets", 227, "الشعراء"], ["An-Naml", "The Ant", 93, "النمل"], ["Al-Qasas", "The Stories", 88, "القصص"], ["Al-'Ankabut", "The Spider", 69, "العنكبوت"], ["Ar-Rum", "The Romans", 60, "الروم"], ["Luqman", "Luqman", 34, "لقمان"], ["As-Sajdah", "The Prostration", 30, "السجدة"], ["Al-Ahzab", "The Combined Forces", 73, "الأحزاب"], ["Saba", "Sheba", 54, "سبأ"], ["Fatir", "The Originator", 45, "فاطر"], ["Ya-Sin", "Ya Sin", 83, "يس"], ["As-Saffat", "Those in Ranks", 182, "الصافات"], ["Sad", "The Letter Sad", 88, "ص"], ["Az-Zumar", "The Groups", 75, "الزمر"], ["Ghafir", "The Forgiver", 85, "غافر"], ["Fussilat", "Explained in Detail", 54, "فصلت"], ["Ash-Shura", "The Consultation", 53, "الشورى"], ["Az-Zukhruf", "The Gold Adornments", 89, "الزخرف"], ["Ad-Dukhan", "The Smoke", 59, "الدخان"], ["Al-Jathiyah", "The Kneeling", 37, "الجاثية"], ["Al-Ahqaf", "The Sand Dunes", 35, "الأحقاف"], ["Muhammad", "Muhammad", 38, "محمد"], ["Al-Fath", "The Victory", 29, "الفتح"], ["Al-Hujurat", "The Rooms", 18, "الحجرات"], ["Qaf", "The Letter Qaf", 45, "ق"], ["Adh-Dhariyat", "The Scattering Winds", 60, "الذاريات"], ["At-Tur", "The Mount", 49, "الطور"], ["An-Najm", "The Star", 62, "النجم"], ["Al-Qamar", "The Moon", 55, "القمر"], ["Ar-Rahman", "The Most Merciful", 78, "الرحمن"], ["Al-Waqi'ah", "The Inevitable", 96, "الواقعة"], ["Al-Hadid", "The Iron", 29, "الحديد"], ["Al-Mujadilah", "The Pleading Woman", 22, "المجادلة"], ["Al-Hashr", "The Gathering", 24, "الحشر"], ["Al-Mumtahanah", "The Examined One", 13, "الممتحنة"], ["As-Saff", "The Ranks", 14, "الصف"], ["Al-Jumu'ah", "Friday", 11, "الجمعة"], ["Al-Munafiqun", "The Hypocrites", 11, "المنافقون"], ["At-Taghabun", "Mutual Loss", 18, "التغابن"], ["At-Talaq", "Divorce", 12, "الطلاق"], ["At-Tahrim", "The Prohibition", 12, "التحريم"], ["Al-Mulk", "The Sovereignty", 30, "الملك"], ["Al-Qalam", "The Pen", 52, "القلم"], ["Al-Haqqah", "The Reality", 52, "الحاقة"], ["Al-Ma'arij", "The Ascending Ways", 44, "المعارج"], ["Nuh", "Noah", 28, "نوح"], ["Al-Jinn", "The Jinn", 28, "الجن"], ["Al-Muzzammil", "The Wrapped One", 20, "المزمل"], ["Al-Muddaththir", "The Cloaked One", 56, "المدثر"], ["Al-Qiyamah", "The Resurrection", 40, "القيامة"], ["Al-Insan", "Man", 31, "الإنسان"], ["Al-Mursalat", "Those Sent Forth", 50, "المرسلات"], ["An-Naba", "The News", 40, "النبأ"], ["An-Nazi'at", "Those Who Pull Out", 46, "النازعات"], ["'Abasa", "He Frowned", 42, "عبس"], ["At-Takwir", "The Folding Up", 29, "التكوير"], ["Al-Infitar", "The Cleaving", 19, "الانفطار"], ["Al-Mutaffifin", "The Defrauders", 36, "المطففين"], ["Al-Inshiqaq", "The Splitting", 25, "الانشقاق"], ["Al-Buruj", "The Constellations", 22, "البروج"], ["At-Tariq", "The Night Star", 17, "الطارق"], ["Al-A'la", "The Most High", 19, "الأعلى"], ["Al-Ghashiyah", "The Overwhelming", 26, "الغاشية"], ["Al-Fajr", "The Dawn", 30, "الفجر"], ["Al-Balad", "The City", 20, "البلد"], ["Ash-Shams", "The Sun", 15, "الشمس"], ["Al-Layl", "The Night", 21, "الليل"], ["Ad-Duha", "The Forenoon", 11, "الضحى"], ["Ash-Sharh", "The Opening Up", 8, "الشرح"], ["At-Tin", "The Fig", 8, "التين"], ["Al-'Alaq", "The Clinging Clot", 19, "العلق"], ["Al-Qadr", "The Decree", 5, "القدر"], ["Al-Bayyinah", "The Clear Proof", 8, "البينة"], ["Az-Zalzalah", "The Earthquake", 8, "الزلزلة"], ["Al-'Adiyat", "The Chargers", 11, "العاديات"], ["Al-Qari'ah", "The Striking Calamity", 11, "القارعة"], ["At-Takathur", "Competing for More", 8, "التكاثر"], ["Al-'Asr", "Time", 3, "العصر"], ["Al-Humazah", "The Slanderer", 9, "الهمزة"], ["Al-Fil", "The Elephant", 5, "الفيل"], ["Quraysh", "Quraysh", 4, "قريش"], ["Al-Ma'un", "Small Kindnesses", 7, "الماعون"], ["Al-Kawthar", "Abundance", 3, "الكوثر"], ["Al-Kafirun", "The Disbelievers", 6, "الكافرون"], ["An-Nasr", "The Help", 3, "النصر"], ["Al-Masad", "The Palm Fiber", 5, "المسد"], ["Al-Ikhlas", "Sincerity", 4, "الإخلاص"], ["Al-Falaq", "The Daybreak", 5, "الفلق"], ["An-Nas", "Mankind", 6, "الناس"]];
 const BISM='بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ';
+const LOCAL=n=>`text/${n}.json`; // exact copies of the quran-json files, saved with the site so the reader works offline
 const SRC=n=>`https://cdn.jsdelivr.net/npm/quran-json@3.1.2/dist/chapters/en/${n}.json`;
 const KEY='quranReader.v1';
 let P={dir:'rtl',lay:'word',prac:'off',en:'on',size:34,last:1,lastAyah:1,bm:[]};
 try{Object.assign(P,JSON.parse(localStorage.getItem(KEY)||'{}'));}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(P));}catch(e){}QuranApp.saved();};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const hasLetter=w=>/[ء-يٱ]/.test(w);
@@ -232,6 +242,7 @@ const hasLetter=w=>/[ء-يٱ]/.test(w);
 const cache={}; let method=null;
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);}
 const STRATS={
+  local: async n=>{const r=await fetch(LOCAL(n));if(!r.ok)throw new Error('http '+r.status);return r.json();},
   fetch: async n=>{const r=await fetch(SRC(n));if(!r.ok)throw new Error('http '+r.status);return r.json();},
   esm: async n=>{const m=await import(SRC(n)+'/+esm');return m.default||m;}
 };
@@ -277,12 +288,12 @@ async function openSurah(n,ayah){
     h+='<div id="ayahs">'+d.verses.map(v=>{const w=wordsHTML(v.ar,n,v.n);
       return `<article class="ayah" id="a${v.n}" data-a="${v.n}"><p class="tr-en"><b>${n}:${v.n}</b> <span class="txt">${esc(v.en)}</span></p><div class="words">${w.html}<button class="num" type="button" data-a="${v.n}" aria-label="Options for ayah ${v.n}">${v.n}</button></div><div class="lineT">${esc(w.line)}</div></article>`;}).join('')+'</div>';
     h+=`<nav class="pager">${n>1?`<button class="round" type="button" data-go="${n-1}">‹ ${n-1}. ${esc(SURAHS[n-2][0])}</button>`:'<span></span>'}${n<114?`<button class="round" type="button" data-go="${n+1}">${n+1}. ${esc(SURAHS[n][0])} ›</button>`:''}</nav>`;
-    h+=`<p class="credit">Arabic (Uthmani script) and English meaning (Saheeh International) are loaded live from the open <a href="https://github.com/risan/quran-json" target="_blank" rel="noopener">quran-json</a> dataset (CC BY-SA 4.0). The sounds underneath are generated on this page as a reading guide. Always check your pronunciation against a reciter or teacher. Tap an ayah number to hear it on Quran.com.</p>`;
+    h+=`<p class="credit">Arabic (Uthmani script) and English meaning (Saheeh International) come from the open <a href="https://github.com/risan/quran-json" target="_blank" rel="noopener">quran-json</a> dataset (CC BY-SA 4.0). The sounds underneath are generated on this page as a reading guide. Always check your pronunciation against a reciter or teacher. Tap an ayah number to hear it on Quran.com.</p>`;
     $('#main').innerHTML=h;
     if(ayah){const el=document.getElementById('a'+ayah);if(el){el.classList.add('target');el.scrollIntoView({block:'center'});}} else window.scrollTo(0,0);
   }catch(e){
     if(curN!==n) return;
-    $('#main').innerHTML=`<div class="state"><h2>Couldn’t load ${esc(s[0])}</h2><p>The Quran text is loaded live from an online library, and your browser blocked or couldn’t reach it.<br>Check your connection and <a href="#s-${n}" id="retry">try again</a>, or read it on <a href="https://quran.com/${n}" target="_blank" rel="noopener">Quran.com</a> for now.</p></div>`;
+    $('#main').innerHTML=`<div class="state"><h2>Couldn’t load ${esc(s[0])}</h2><p>This surah isn’t saved on this device yet, and it couldn’t be reached online.<br>Check your connection and <a href="#s-${n}" id="retry">try again</a>, or read it on <a href="https://quran.com/${n}" target="_blank" rel="noopener">Quran.com</a> for now.</p></div>`;
     const r=$('#retry'); if(r) r.onclick=e2=>{e2.preventDefault();openSurah(n);};
   }
 }
@@ -323,7 +334,7 @@ $('#slist').addEventListener('click',e=>{const r=e.target.closest('.srow');if(!r
 $('#q').addEventListener('input',renderList);
 document.querySelectorAll('#fil .chip').forEach(c=>c.onclick=()=>{filt=c.dataset.f;document.querySelectorAll('#fil .chip').forEach(x=>x.setAttribute('aria-pressed',x===c));renderList();});
 $('#bList').onclick=()=>{renderList();show('#shList');const c=document.querySelector('.srow.cur');if(c)c.scrollIntoView({block:'center'});};
-$('#bSet').onclick=()=>{syncSet();show('#shSet');};
+$('#bSet').onclick=()=>{syncSet();show('#shSet');QuranApp.savedSurahs().then(k=>{$('#offl').textContent=k>=114?'All 114 surahs are saved on this device.':`${k} of 114 surahs are saved on this device. The rest save on their own while you’re online.`;});};
 
 function openAct(a){
   const s=SURAHS[curN-1]; const isBm=P.bm.some(b=>b.s===curN&&b.a===a);

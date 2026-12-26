@@ -45,30 +45,55 @@ self.addEventListener('fetch', e => {
 async function savedFirst(name, p) {
   const c = await caches.open(name), hit = await c.match(abs(p));
   if (hit) return hit;
-  const res = await NET(abs(p));
+  const res = await fetch(abs(p));
   if (res.ok) await c.put(abs(p), res.clone());
   return res;
 }
 
 async function networkFirst(e, p) {
   const c = await caches.open(SHELL);
-  const net = NET(abs(p), {cache: 'no-cache'}).then(async res => {
+  let servedOld = false;
+  const net = fetch(abs(p), {cache: 'no-cache'}).then(res => {
     if (!res.ok || res.redirected) throw new Error('http ' + res.status);
-    const copy = res.clone();
-    e.waitUntil(c.put(abs(p), copy).catch(() => {}));
+    e.waitUntil(keep(c, p, res.clone()).then(async changed => {
+      const page = changed && servedOld && e.resultingClientId && await self.clients.get(e.resultingClientId);
+      if (page) page.postMessage('new-version');
+    }).catch(() => {}));
     return res;
   });
   e.waitUntil(net.catch(() => {}));
   const saved = await c.match(abs(p));
-  if (!saved) return net.catch(() => NET(e.request));
+  if (!saved) return net.catch(() => fetch(e.request));
   const slow = new Promise(r => setTimeout(r, WAIT, null));
-  return (await Promise.race([net.catch(() => null), slow])) || saved;
+  const res = await Promise.race([net.catch(() => null), slow]);
+  if (!res) servedOld = true;
+  return res || saved;
+}
+
+// Saves a page and says whether it differs from the copy saved before.
+async function keep(c, p, res) {
+  const old = await c.match(abs(p)), text = await res.clone().text();
+  const changed = !!old && await old.text() !== text;
+  await c.put(abs(p), res);
+  return changed;
+}
+
+// An app left open in the background asks this when it comes back.
+async function look(page, p) {
+  const c = await caches.open(SHELL);
+  let changed = false;
+  for (const f of [p, 'pwa.js']) {
+    const res = await fetch(abs(f), {cache: 'no-cache'}).catch(() => null);
+    if (res && res.ok && !res.redirected && await keep(c, f, res)) changed = true;
+  }
+  if (changed) page.postMessage('new-version');
 }
 
 /* The pages ask for this after they load: save every surah, a few at a time, skipping the ones already here. */
 let filling = null;
 self.addEventListener('message', e => {
   if (e.data === 'save-text') e.waitUntil(filling = filling || saveText().finally(() => { filling = null; }));
+  else if (e.data && PAGES.includes(e.data.look)) e.waitUntil(look(e.source, e.data.look));
 });
 async function saveText() {
   const c = await caches.open(TEXT);
@@ -76,10 +101,7 @@ async function saveText() {
   const todo = [];
   for (let n = 1; n <= SURAHS; n++) if (!have.has(abs('text/' + n + '.json'))) todo.push(abs('text/' + n + '.json'));
   while (todo.length) await Promise.all(todo.splice(0, 6).map(async u => {
-    const res = await NET(u);
+    const res = await fetch(u);
     if (res.ok) await c.put(u, res);
   }));
 }
-
-let cut=false; const NET=(...a)=>cut?Promise.reject(new TypeError('cut')):fetch(...a);
-self.addEventListener('message',e=>{if(e.data==='cut')cut=true;if(e.data==='uncut')cut=false;});

@@ -6,9 +6,15 @@
 <meta name="theme-color" content="#f3f5f1" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0c1412" media="(prefers-color-scheme: dark)">
 <title>Quran Reading Path</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Quran">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="pwa.js"></script>
 <style>
 /* Layout idea: an app shell. Phone: slim top bar, content, five-tab bottom bar in thumb reach.
    Computer: the same five destinations in a left rail. The one bold element is the day's Arabic
@@ -71,6 +77,8 @@ button.navlink{border:0;background:none;cursor:pointer;width:100%;padding:0}
 .navlink[aria-current="page"]{color:var(--accent)}
 .navlink[aria-current="page"]::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--accent)}
 .rail{display:none}
+.apphome{display:none}
+html.app .apphome{display:grid;margin-left:-8px}
 main{padding:18px max(16px,env(safe-area-inset-right)) calc(var(--bar) + 28px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));max-width:760px;margin:0 auto}
 .view{display:none}
 .view.on{display:block}
@@ -89,6 +97,7 @@ main{padding:18px max(16px,env(safe-area-inset-right)) calc(var(--bar) + 28px + 
   .rail .prog{padding:12px;border-radius:12px;background:var(--raised);font-size:14px}
   .rail .prog .bar{margin-top:8px}
   .rail .setbtn{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:12px;border:0;background:none;cursor:pointer;font-size:15.5px;font-weight:600;color:var(--muted);text-align:left}
+  html.app .rail .apphome{display:flex;margin:0;text-decoration:none}
   .rail .setbtn:hover{background:var(--accent-soft);color:var(--ink)}
   main{margin-left:var(--rail);margin-right:0;padding:36px 48px 60px;max-width:calc(760px + 96px)}
   html{scroll-padding-top:20px}
@@ -389,12 +398,14 @@ body.tr-off .gw .l{display:none}
 <body>
 <button class="skip" type="button" id="skip">Skip to content</button>
 <header class="topbar">
+  <a class="iconbtn apphome" href="index.html" aria-label="Home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>
   <span class="ring" id="ring" aria-hidden="true"></span>
   <div class="t"><b><a href="index.html" style="color:inherit;text-decoration:none">Quran Reading Path</a></b><span id="topProg">Day 1 of 112</span></div>
   <button class="iconbtn" type="button" id="setBtnTop" aria-label="Settings"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
 </header>
 <nav class="rail" aria-label="Sections">
   <div class="brand"><b><a href="index.html" style="color:inherit;text-decoration:none">Quran Reading Path</a></b><span>16 weeks, about 25 minutes a day</span></div>
+  <a class="setbtn apphome" href="index.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <div id="railLinks"></div>
   <div class="grow"></div>
   <div class="prog"><span id="railProg">0 of 112 days done</span><div class="bar"><i id="railBar"></i></div></div>
@@ -421,6 +432,7 @@ body.tr-off .gw .l{display:none}
 </aside>
 <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastTxt"></span><button type="button" id="toastAct" hidden>Undo</button></div>
 <script>
+window.QuranApp=window.QuranApp||{inApp:false,pack:()=>'',bringIn:()=>false,saved(){},justMoved:()=>false,savedSurahs:async()=>0}; // the pages still work if pwa.js is missing
 /* ================= LINKS ================= */
 const YT=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
 const QURAN=(s,a)=>'https://quran.com/'+s+(a?'/'+a:'');
@@ -693,6 +705,7 @@ try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}cat
 let remote=null, saveTimer=null;
 function save(){
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  QuranApp.saved();
   if(remote){clearTimeout(saveTimer);saveTimer=setTimeout(()=>{try{Promise.resolve(remote.set({done:S.done,boxes:S.boxes,at:Date.now()})).catch(()=>{});}catch(e){}},1200);}
 }
 async function initSync(){
@@ -1063,7 +1076,8 @@ document.addEventListener('keydown',e=>{
 });
 function linkHTML(l,j){
   if(l.kind==='in') return `<button class="lnk" type="button" data-j="${j}"><span class="ic">${ICON('chev')}</span><span><b>${esc(l.label)}</b><small>On this page</small></span><span class="go">${ICON('chev')}</span></button>`;
-  return `<a class="lnk ${l.kind}" href="${l.url}" target="_blank" rel="noopener"><span class="ic">${ICON(l.kind==='audio'?'play':'ext')}</span><span><b>${esc(l.label)}</b><small>${esc(l.sub||'')}</small></span><span class="go">${ICON('ext')}<span class="sr">Opens in a new tab</span></span></a>`;
+  const here=QuranApp.inApp&&!/^https?:/.test(l.url); // our own pages stay inside the home screen app
+  return `<a class="lnk ${l.kind}" href="${l.url}"${here?'':' target="_blank" rel="noopener"'}><span class="ic">${ICON(l.kind==='audio'?'play':'ext')}</span><span><b>${esc(l.label)}</b><small>${esc(l.sub||'')}</small></span><span class="go">${here?ICON('chev'):ICON('ext')+'<span class="sr">Opens in a new tab</span>'}</span></a>`;
 }
 function openTask(d,i){
   pState={type:'task',d,i}; const t=d.all[i], ty=TYPES[t.k], links=ty.links(t);
@@ -1268,11 +1282,25 @@ function openSettings(){
    <div class="setgroup"><span class="lab">How to read the sounds</span>
      <div class="key"><b>S D T DH H</b><span>Capital letters are heavy sounds (<span class="ar">ص ض ط ظ ح</span>)</span><b>ʿ</b><span>ayn (<span class="ar">ع</span>)</span><b>ʾ</b><span>hamza (<span class="ar">ء</span>)</span><b>aa ee oo</b><span>Long vowels, held for 2 beats</span><b>·</b><span>A syllable break</span></div></div>
    <div class="setgroup"><span class="lab">Your progress</span>
-     <p style="margin-top:0">${window.SYNC_ON?'Your progress syncs to your Claude account, so it follows you between your phone and computer.':'Your progress is saved in this browser.'}</p>
+     <p style="margin-top:0">${window.SYNC_ON?'Your progress syncs to your Claude account, so it follows you between your phone and computer.':QuranApp.inApp?'Your progress is saved in this app, on this device.':'Your progress is saved in this browser, on this device.'}</p>
+     <p>To move it to another phone, computer or browser, copy it here, then open these settings there and paste it.</p>
+     <div id="moveArea" style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="mvCopy">Copy my progress</button><button class="btn" type="button" id="mvPaste">Paste progress</button></div>
      <div id="resetArea" style="margin-top:12px"><button class="btn" type="button" id="resetBtn">Reset all progress…</button></div></div>
    <div class="setgroup"><span class="lab">Quran reader</span>
      <div class="links">${linkHTML({label:'Open the reader',url:'reader.html',sub:'All 114 surahs with right-to-left sounds',kind:'web'})}</div></div>`});
-  $('#pBody').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tr=b.dataset.t;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}applyTr();$('#pBody').querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+  $('#pBody').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.tr=b.dataset.t;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}QuranApp.saved();applyTr();$('#pBody').querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+  $('#mvCopy').onclick=async()=>{
+    const code=QuranApp.pack(); if(!code){toast('Nothing to copy yet');return;}
+    try{await navigator.clipboard.writeText(code);toast('Progress copied');}
+    catch(e){moveBox(code,'Select all of this and copy it.');}
+  };
+  $('#mvPaste').onclick=()=>{
+    moveBox('','Paste the copied progress here. It adds to what you have and removes nothing.','Add it');
+    $('#mvAdd').onclick=()=>{
+      if(!QuranApp.bringIn($('#mvCode').value)){toast('That doesn’t look like copied progress. Try copying it again.');return;}
+      reloadS(); planPhase=null; closePanel(true); renderAll(); toast('Progress added');
+    };
+  };
   $('#resetBtn').onclick=()=>{
     $('#resetArea').innerHTML=`<p style="margin:0 0 10px;color:var(--ink)">This clears every tick and flashcard box.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" type="button" id="resetYes">Reset progress</button><button class="btn" type="button" id="resetNo">Cancel</button></div>`;
     $('#resetNo').onclick=openSettings;
@@ -1280,6 +1308,11 @@ function openSettings(){
       toast('Progress reset',()=>{S.done=before.done;S.boxes=before.boxes;save();renderAll();});};
   };
 }
+function moveBox(code,label,btn){
+  $('#moveArea').innerHTML=`<label for="mvCode" style="font-size:15px;color:var(--ink)">${label}</label><textarea id="mvCode" rows="4" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" style="width:100%;font:16px/1.4 ui-monospace,Menlo,monospace;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);word-break:break-all">${esc(code)}</textarea>${btn?`<button class="btn primary" type="button" id="mvAdd">${btn}</button>`:''}`;
+  $('#mvCode').focus(); if(code) $('#mvCode').select();
+}
+function reloadS(){try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)));}catch(e){} applyTr();}
 $('#setBtnTop').onclick=openSettings; $('#setBtnRail').onclick=openSettings;
 
 /* ================= TOAST ================= */
@@ -1309,6 +1342,7 @@ function renderAll(keepScroll){
 }
 function applyTr(){const m=S.tr||'rtl';document.body.classList.toggle('tr-ltr',m==='ltr');document.body.classList.toggle('tr-off',m==='off');}
 applyTr(); renderHeader(); route();
+if(QuranApp.justMoved()) toast('Your progress from Safari is here');
 initSync();
 </script>
 </body>

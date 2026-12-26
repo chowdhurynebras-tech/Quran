@@ -1,9 +1,9 @@
 /* Makes the site work as a home screen app: offline support, moving saved progress into the app,
    and a notice when a newer version is online. Loaded in the head of every page, before the page's own script. */
 window.QuranApp = (() => {
-  const PLAN = (sessionStorage.testApp==='1'?'app:':'')+'t:quranPath.v2', READ = (sessionStorage.testApp==='1'?'app:':'')+'t:quranReader.v1', MOVED = (sessionStorage.testApp==='1'?'app:':'')+'t:quranApp.moved', COOKIE = 'quranProgress', TAG = 'QURAN1.';
+  const PLAN = 'quranPath.v2', READ = 'quranReader.v1', MOVED = 'quranApp.moved', COOKIE = 'quranProgress', TAG = 'QURAN1.';
   const base = new URL('.', document.currentScript.src);
-  const inApp = sessionStorage.testApp==='1';
+  const inApp = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   if (inApp) document.documentElement.classList.add('app');
 
   const read = k => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : null; } catch (e) { return null; } };
@@ -78,7 +78,7 @@ window.QuranApp = (() => {
   const setCookie = (v, age) => { document.cookie = `${COOKIE}=${v}; path=${base.pathname}; max-age=${age}; SameSite=Strict; Secure`; };
   const getCookie = () => (document.cookie.match(new RegExp('(?:^|; )' + COOKIE + '=([^;]+)')) || [])[1];
   function leaveForApp() {
-    if (inApp || false) return;
+    if (inApp || !('standalone' in navigator)) return;
     const v = pack();
     if (v && v.length < 3800) setCookie(v, 7 * 86400); else if (getCookie()) setCookie('', 0);
   }
@@ -112,15 +112,15 @@ window.QuranApp = (() => {
   }
 
   // The app can stay open in the background for days, so look for a newer page when it comes back.
-  let looked = 0, bar = null;
-  async function look() {
-    if (bar || Date.now() - looked < 5 * 60e3) return; looked = Date.now();
-    try {
-      const r = await fetch(location.pathname, {method: 'HEAD', cache: 'no-store'});
-      if (r.ok && Date.parse(r.headers.get('last-modified')) > Date.parse(document.lastModified) + 1500) offer();
-    } catch (e) {}
+  let looked = Date.now(), bar = null;
+  function look() {
+    if (bar || Date.now() - looked < 5 * 60e3) return;
+    looked = Date.now();
+    const sw = navigator.serviceWorker.controller, p = location.pathname.slice(base.pathname.length);
+    if (sw) sw.postMessage({look: !p || p === 'index.html' ? './' : p});
   }
   function offer() {
+    if (bar) return;
     bar = document.createElement('button');
     bar.type = 'button'; bar.textContent = 'New version ready. Tap to refresh';
     bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:39;border:0;border-radius:999px;padding:12px 18px;font:600 15px "Source Sans 3",system-ui,sans-serif;background:#0f5e4f;color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.35);white-space:nowrap;cursor:pointer';
@@ -128,7 +128,7 @@ window.QuranApp = (() => {
     document.body.appendChild(bar);
   }
   if (online) {
-    addEventListener('load', () => setTimeout(look, 4000));
+    navigator.serviceWorker.addEventListener('message', e => { if (e.data === 'new-version') offer(); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') look(); else leaveForApp(); });
   }
 
